@@ -143,6 +143,15 @@ export interface Order {
   refundAmount?: number;
   deliveryProof?: DeliveryProof | null;
   disputeId?: string | null;
+  // ADMIN-ORDERS-SLIDEOVER 2026-11-29
+  // Both-sides delivery confirmation (ISO date strings, null until that
+  // side confirms). The count is DERIVED, never stored or incremented:
+  // (shopkeeperConfirmedAt ? 1 : 0) + (supplierConfirmedAt ? 1 : 0).
+  // Payment releases only at 2/2; the same side pressing twice cannot
+  // make it 2. Set by POST /api/orders/:id/confirm-delivery (shopkeeper)
+  // and POST /api/orders/:id/confirm-delivery-supplier (supplier).
+  shopkeeperConfirmedAt?: string | null;
+  supplierConfirmedAt?: string | null;
 }
 
 /** Batch 05 — the two payment methods (COD was dropped). */

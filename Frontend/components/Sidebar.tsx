@@ -1,3 +1,4 @@
+// GROUP5-SHOPKEEPER-FIX 2026-11-29
 "use client";
 
 import React from 'react';
@@ -8,6 +9,7 @@ import {
   ShoppingCart,
   Package,
   BarChart3,
+  CreditCard,
   Settings,
   PlusCircle,
   FolderOpen,
@@ -37,6 +39,9 @@ export function Sidebar({ onNavigate, className }: { onNavigate?: () => void; cl
     { name: 'Cart', href: '/shopkeeper/cart', icon: ShoppingCart },
     { name: 'My Orders', href: '/shopkeeper/orders', icon: Package },
     { name: 'Analytics', href: '/shopkeeper/analytics', icon: BarChart3 },
+    // GROUP5 — Payment Methods sits between Analytics and Profile,
+    // shopkeeper role only (admin / supplier / sub-admin navs untouched).
+    { name: 'Payment Methods', href: '/shopkeeper/payment-methods', icon: CreditCard },
     { name: 'Profile', href: '/shopkeeper/profile', icon: User },
     { name: 'Settings', href: '/shopkeeper/settings', icon: Settings },
   ];

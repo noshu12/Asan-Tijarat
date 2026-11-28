@@ -1,34 +1,26 @@
+// GROUP5-SHOPKEEPER-FIX 2026-11-29
 "use client";
 
-import React from 'react';
-import { useParams } from 'next/navigation';
-import { PortalHeader } from '@/components/PortalHeader';
-import { OrderDetail } from '@/components/OrderDetail';
-import { useAuth } from '@/context/AuthProvider';
+import React, { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { Loader } from '@/components/ui/loader';
 
-/** Batch 05 — one order, with payment, delivery proof, chat, dispute + rating. */
+/**
+ * GROUP5 — there is no shopkeeper order detail page anymore: opening
+ * an order shows the slide-over on My Orders instead. This route only
+ * redirects there (the supplier route
+ * app/supplier/orders/[id]/page.tsx is untouched — Group 6).
+ */
 export default function ShopkeeperOrderDetailPage() {
-  const params = useParams();
-  const { loading: authLoading } = useAuth();
-  const orderId = typeof params.id === 'string' ? params.id : '';
+  const router = useRouter();
 
-  if (authLoading) {
-    return (
-      <div className="flex items-center justify-center py-20">
-        <Loader />
-      </div>
-    );
-  }
-
-  if (!orderId) {
-    return <p className="text-sm text-slate-500">Order not found.</p>;
-  }
+  useEffect(() => {
+    router.replace('/shopkeeper/orders');
+  }, [router]);
 
   return (
-    <div className="space-y-6">
-      <PortalHeader title="Order Details" subtitle="Shopkeeper Portal" />
-      <OrderDetail orderId={orderId} role="shopkeeper" />
+    <div className="flex items-center justify-center py-20">
+      <Loader />
     </div>
   );
 }

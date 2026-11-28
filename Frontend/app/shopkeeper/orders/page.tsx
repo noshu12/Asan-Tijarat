@@ -1,14 +1,17 @@
+// GROUP5-SHOPKEEPER-FIX 2026-11-29
 "use client";
 
 import React, { useState, useEffect, useRef } from 'react';
 import { PortalHeader } from '@/components/PortalHeader';
 import { OrderTable } from '@/components/OrderTable';
+import { OrderSlideOver } from '@/components/OrderSlideOver';
 import { Order, OrderStatus } from '@/lib/types';
 import { api } from '@/lib/api';
 import { useAuth } from '@/context/AuthProvider';
 import { Loader } from '@/components/ui/loader';
 import { ORDER_EVENT_TYPES, PAYMENT_EVENT_TYPES, useLiveRefreshKey } from '@/hooks/useRealtime';
 import { capitalize } from '@/lib/utils';
+import { Search } from 'lucide-react';
 
 export default function ShopkeeperOrdersPage() {
   const { user, loading: authLoading } = useAuth();
@@ -43,6 +46,11 @@ export default function ShopkeeperOrdersPage() {
   // live events can no longer resolve out of order and let the stale
   // list win. (`mounted` alone only guards unmount, not supersede.)
   const fetchSeqRef = useRef(0);
+  // GROUP5 — search + slide-over. Search filters the orders already
+  // loaded on this page (client-side, like the status pills); the
+  // slide-over replaces the old order detail page entirely.
+  const [search, setSearch] = useState('');
+  const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
 
   // Current session user — useAuth() is called at the top of the component
   // only, never inside useEffect. This effect only READS user/authLoading.
@@ -111,9 +119,13 @@ export default function ShopkeeperOrdersPage() {
     return () => { mounted = false; };
   }, [myId, myRole, refreshKey]);
 
-  const filteredOrders = activeTab === 'All'
-    ? orders
-    : orders.filter((order) => order.status === activeTab);
+  const filteredOrders = orders.filter((order) => {
+    if (activeTab !== 'All' && order.status !== activeTab) return false;
+    const q = search.trim().toLowerCase();
+    if (!q) return true;
+    const hay = `${order.orderNumber} ${order.buyerName} ${order.supplierName} ${order.items.map((i) => i.productName).join(' ')}`.toLowerCase();
+    return hay.includes(q);
+  });
 
   // Buyer cancel: only while the order is still pending (supplier hasn't
   // confirmed yet). The backend enforces the same rule + gives the stock back.
@@ -156,11 +168,24 @@ export default function ShopkeeperOrdersPage() {
   const isEmpty = !loading && orders.length === 0 && myId;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <PortalHeader
         title="My Orders"
         subtitle="Shopkeeper Portal"
       />
+
+      {/* GROUP5 — Admin Orders-style toolbar: search + status pills ABOVE
+          the fixed-height internal-scroll card (OrderTable). */}
+      <div className="relative">
+        <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+        <input
+          type="text"
+          placeholder="Search order #, buyer, supplier or product..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="pl-9 pr-4 py-2 w-full rounded-xl border border-slate-200 bg-white text-xs dark:bg-slate-900 dark:border-slate-800 dark:text-white focus:outline-none focus:border-asan-accent transition"
+        />
+      </div>
 
       <div className="flex items-center gap-2 overflow-x-auto pb-2">
         {(['All', 'pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled'] as const).map((tab) => (
@@ -219,7 +244,14 @@ export default function ShopkeeperOrdersPage() {
         </div>
       )}
 
-      {filteredOrders.length > 0 && <OrderTable orders={filteredOrders} onCancel={handleCancelOrder} detailsHref={(o) => `/shopkeeper/orders/${o.id}`} />}
+      {filteredOrders.length > 0 && (
+        <OrderTable
+          orders={filteredOrders}
+          onCancel={handleCancelOrder}
+          onSelect={setSelectedOrder}
+          footer={`Showing ${filteredOrders.length} of ${orders.length} order${orders.length === 1 ? '' : 's'}`}
+        />
+      )}
 
       {page < totalPages && (
         <div className="flex justify-center pt-2">
@@ -232,6 +264,15 @@ export default function ShopkeeperOrdersPage() {
             {loadingMore ? 'Loading…' : 'Load more orders'}
           </button>
         </div>
+      )}
+
+      {/* GROUP5 — row click / Eye opens the slide-over, not a detail page. */}
+      {selectedOrder && (
+        <OrderSlideOver
+          orderId={selectedOrder.id}
+          onClose={() => setSelectedOrder(null)}
+          onOrderChanged={() => setRefreshKey((k) => k + 1)}
+        />
       )}
     </div>
   );

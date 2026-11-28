@@ -94,6 +94,16 @@ const orderSchema = new mongoose.Schema(
     deliveryProof: { type: deliveryProofSchema, default: undefined },
     disputeId: { type: mongoose.Schema.Types.ObjectId, ref: 'Dispute', default: null },
 
+    // ADMIN-ORDERS-SLIDEOVER 2026-11-29 — both-sides delivery
+    // confirmation (user rule 2026-11-29 01:41): delivery confirmation is
+    // a COUNT derived from these two flags, never a bare counter —
+    // 0 = nobody confirmed, 1 = one side confirmed, 2 = both sides
+    // confirmed. Each side counts only once (a second tap by the same
+    // side changes nothing). The admin releases the escrowed payment
+    // ONLY at 2 (see releasePayment in payment.controller.js).
+    shopkeeperConfirmedAt: { type: Date, default: null },
+    supplierConfirmedAt: { type: Date, default: null },
+
     status: {
       type: String,
       enum: ['pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled'],

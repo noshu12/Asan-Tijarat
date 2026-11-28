@@ -8,14 +8,16 @@ import { Badge } from '@/components/ui/badge';
 import { Modal } from '@/components/ui/modal';
 import { Dropdown } from '@/components/ui/dropdown';
 import { ProductImage } from '@/components/ProductImage';
-import { Images, Search, ShieldCheck, Trash2, Boxes, ZoomIn } from 'lucide-react';
+import { Images, Search, ShieldCheck, Trash2, Boxes, ZoomIn, Eye } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useAuth } from '@/context/AuthProvider';
 import { Product } from '@/lib/types';
 import { formatDate, formatFileSize, formatPKR } from '@/lib/utils';
 import { idFromEventLink, PRODUCT_UPDATE_EVENT_TYPES, useLiveRefreshKey, useRealtimeEvent } from '@/hooks/useRealtime';
+import { AdminProductSlideOver } from '@/components/AdminProductSlideOver';
 
 // GROUP3-ADMIN-FIX 2026-11-28
+// ADMIN-PRODUCTS-SLIDEOVER 2026-11-29
 
 export default function AdminProductsPage() {
   const { user, loading: authLoading } = useAuth();
@@ -37,6 +39,9 @@ export default function AdminProductsPage() {
   const [message, setMessage] = useState<string | null>(null);
   // The listing whose uploaded photo is open in the full-size viewer.
   const [previewProduct, setPreviewProduct] = useState<Product | null>(null);
+  // Slide-over: the selected row opens AdminProductSlideOver (row click
+  // or the Eye button). Null = closed.
+  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   // Batch 13 — before Batch 24 no product event type existed in the
   // agreed SSE list, so this page only refetched on a reconnect /
   // tab-visible sync (bump below); the fetch effect refetches silently
@@ -262,14 +267,14 @@ export default function AdminProductsPage() {
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
               {products.map((p) => (
-                <tr key={p.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition">
+                <tr key={p.id} onClick={() => setSelectedProduct(p)} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition cursor-pointer">
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-2.5">
                       {/* Click the thumbnail to inspect the actual photo the
                           supplier uploaded (full size + file metadata). */}
                       <button
                         type="button"
-                        onClick={() => setPreviewProduct(p)}
+                        onClick={(e) => { e.stopPropagation(); setPreviewProduct(p); }}
                         title="View the uploaded product photo"
                         className="relative group/thumb shrink-0 rounded-lg"
                       >
@@ -305,15 +310,28 @@ export default function AdminProductsPage() {
                     {p.status}
                   </td>
                   <td className="px-4 py-3 text-right">
-                    <button
-                      type="button"
-                      title="Delete listing"
-                      disabled={busyId !== null}
-                      onClick={() => removeProduct(p)}
-                      className="p-1.5 min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg text-red-500 hover:bg-red-50 transition"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                    {/* stopPropagation: the row click opens the slide-over;
+                        the Eye button and Delete must NOT open it via the row. */}
+                    <div className="flex items-center justify-end gap-2" onClick={(e) => e.stopPropagation()}>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        aria-label={`View ${p.name}`}
+                        onClick={() => setSelectedProduct(p)}
+                      >
+                        <Eye className="w-4 h-4" />
+                      </Button>
+                      <button
+                        type="button"
+                        title="Delete listing"
+                        disabled={busyId !== null}
+                        onClick={() => removeProduct(p)}
+                        className="p-1.5 min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg text-red-500 hover:bg-red-50 transition"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -403,6 +421,12 @@ export default function AdminProductsPage() {
           </div>
         )}
       </Modal>
+
+      <AdminProductSlideOver
+        product={selectedProduct}
+        onClose={() => setSelectedProduct(null)}
+        onProductChanged={() => setRefreshKey((k) => k + 1)}
+      />
     </div>
   );
 }
