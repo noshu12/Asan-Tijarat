@@ -3,7 +3,7 @@ const { protectAdmin, requireRole } = require('../middleware/auth');
 const admin = require('../controllers/admin.controller');
 // Batch 05 — dispute decisions + payment confirmation (admin side).
 const { listDisputesAdmin, decideDispute } = require('../controllers/dispute.controller');
-const { confirmPayment } = require('../controllers/payment.controller');
+const { confirmPayment, releasePayment } = require('../controllers/payment.controller');
 
 // Every /api/admin/* route needs a signed-in session; each route then
 // declares which roles may use it.
@@ -62,6 +62,11 @@ router.get('/orders', requireRole('admin', 'subadmin'), admin.listOrders);
 router.get('/disputes', requireRole('admin', 'subadmin'), listDisputesAdmin);
 router.post('/disputes/:id/decide', requireRole('admin', 'subadmin'), decideDispute);
 router.post('/orders/:id/confirm-payment', requireRole('admin', 'subadmin'), confirmPayment);
+// ADMIN-ORDERS-SLIDEOVER 2026-11-29 — admin release of an escrowed
+// advance payment, ONLY once both sides confirmed delivery (see
+// releasePayment: DELIVERY_NOT_CONFIRMED_BY_BOTH otherwise). Same
+// admin/sub-admin roles as confirm-payment above.
+router.post('/orders/:id/release-payment', requireRole('admin', 'subadmin'), releasePayment);
 
 // Batch 18 (L10) — admin cancel for stuck orders (escrow held, supplier
 // unresponsive). Same settlement as the buyer cancel, same roles as the

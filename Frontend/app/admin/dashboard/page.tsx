@@ -119,7 +119,7 @@ export default function AdminDashboardPage() {
   const [tradeRange, setTradeRange] = useState<7 | 30 | 90>(7);
   const [tradePoints, setTradePoints] = useState<DailyPoint[] | null>(null);
   const [prevTotal, setPrevTotal] = useState<number | null>(null);
-  // Previous-period fee total, for the "Aapki kamai" vs-previous pill.
+  // Previous-period fee total, for the "Your earnings" vs-previous pill.
   const [prevFeeTotal, setPrevFeeTotal] = useState<number | null>(null);
   const [tradeLoading, setTradeLoading] = useState(false);
   const [tradeError, setTradeError] = useState(false);
@@ -311,7 +311,7 @@ export default function AdminDashboardPage() {
     ? `vs previous ${tradeRange} days`
     : '';
 
-  // "Aapki kamai" — the 2% platform fee earned in the SELECTED range:
+  // "Your earnings" — the 2% platform fee earned in the SELECTED range:
   // exact sum of the per-day `fee` points, so it moves with the 7d /
   // 30d / 90d toggle exactly like the range total. Loading fallback
   // only: all-time stats.feeTotal until the range points arrive.
@@ -391,12 +391,12 @@ export default function AdminDashboardPage() {
               size="lg"
               className="lg:col-span-2 p-3 lg:flex lg:flex-col"
             >
-              {/* Aapki kamai — the 2% fee earned in the SELECTED range
+              {/* Your earnings — the 2% fee earned in the SELECTED range
                   (exact platformFee sum, moves with the toggle). No
                   separate Earnings card: the fee lives here, in the hero. */}
               <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
                 <span>
-                  Aapki kamai · 2% fee ·{' '}
+                  Your earnings · 2% fee ·{' '}
                   <span className="font-bold text-slate-900 dark:text-white">
                     {feeShown !== null ? formatPKR(feeShown) : '…'}
                   </span>

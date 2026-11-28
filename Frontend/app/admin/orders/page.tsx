@@ -4,7 +4,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { PortalHeader } from '@/components/PortalHeader';
 import { Loader } from '@/components/ui/loader';
 import { Badge } from '@/components/ui/badge';
-import { Search, ShieldCheck, Package } from 'lucide-react';
+import { Search, ShieldCheck, Package, Eye } from 'lucide-react';
+import { AdminOrderSlideOver } from '@/components/AdminOrderSlideOver';
 import { api } from '@/lib/api';
 import { useAuth } from '@/context/AuthProvider';
 import { Order, OrderStatus, PAYMENT_METHOD_LABEL } from '@/lib/types';
@@ -13,6 +14,8 @@ import { formatPKR, formatDate, capitalize } from '@/lib/utils';
 import { idFromEventLink, ORDER_EVENT_TYPES, PAYMENT_EVENT_TYPES, useLiveRefreshKey, useRealtimeEvent } from '@/hooks/useRealtime';
 
 // GROUP3-ADMIN-FIX 2026-11-28
+// ADMIN-ORDERS-SLIDEOVER 2026-11-29
+// ADMIN-ACTION-COLUMN-FIX 2026-11-29
 
 const TABS: ('All' | OrderStatus)[] = ['All', 'pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled'];
 
@@ -59,6 +62,9 @@ export default function AdminOrdersPage() {
   const [refreshKey, setRefreshKey] = useState(0);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  // Slide-over: the selected row opens AdminOrderSlideOver (row click or
+  // the Eye button). Null = closed.
+  const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   // Batch 13 — live list: a matching event (or a reconnect sync) bumps
   // refreshKey; the fetch effect below refetches silently on a bump, so
   // the table, scroll, search text and tabs never reset.
@@ -432,7 +438,7 @@ export default function AdminOrdersPage() {
               <col style={{ width: 96 }} />
               <col style={{ width: 150 }} />
               <col style={{ width: 96 }} />
-              <col style={{ width: 120 }} />
+              <col style={{ width: 150 }} />
             </colgroup>
             <thead className="sticky top-0 z-10 bg-slate-50 dark:bg-slate-800 text-xs font-semibold uppercase text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
               <tr>
@@ -447,7 +453,7 @@ export default function AdminOrdersPage() {
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
               {orders.map((o) => (
-                <tr key={o.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition">
+                <tr key={o.id} onClick={() => setSelectedOrder(o)} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition cursor-pointer">
                   <td className="px-4 py-3 font-mono font-bold text-xs text-asan-accent dark:text-asan-accent-light whitespace-nowrap">
                     {o.orderNumber}
                   </td>
@@ -467,8 +473,19 @@ export default function AdminOrdersPage() {
                   <td className="px-4 py-3 text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">
                     {formatDate(o.createdAt)}
                   </td>
-                  <td className="px-4 py-3 whitespace-nowrap">
-                    <div className="flex flex-col items-start gap-2">
+                  <td className="px-3 py-2 whitespace-nowrap">
+                    {/* stopPropagation: the row click opens the slide-over;
+                        Confirm Payment / Cancel / Eye must NOT open it. */}
+                    <div className="flex flex-wrap items-center gap-2" onClick={(e) => e.stopPropagation()}>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        aria-label={`View ${o.orderNumber}`}
+                        onClick={() => setSelectedOrder(o)}
+                      >
+                        <Eye className="w-4 h-4" />
+                      </Button>
                       {o.paymentStatus === 'payment_submitted' && (
                         <Button
                           size="sm"
@@ -483,7 +500,7 @@ export default function AdminOrdersPage() {
                         <Button
                           size="sm"
                           variant="danger"
-                          className="min-h-[44px]"
+                          className="min-h-0 py-1"
                           isLoading={busyId === o.id}
                           disabled={busyId !== null}
                           onClick={() => cancelOrderByAdmin(o)}
@@ -520,6 +537,12 @@ export default function AdminOrdersPage() {
           </div>
         </div>
       )}
+
+      <AdminOrderSlideOver
+        orderId={selectedOrder?.id ?? null}
+        onClose={() => setSelectedOrder(null)}
+        onOrderChanged={() => setRefreshKey((k) => k + 1)}
+      />
     </div>
   );
 }

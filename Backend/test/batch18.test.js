@@ -461,41 +461,67 @@ test('M3 — two concurrent cancels: exactly one cancels and restores stock once
   assert.equal(productUpdates.length, 1); // stock restored once, not twice
 });
 
-// --- M4: delivery-proof gate ----------------------------------------------
-test('M4 + L7 — release without a delivery photo is blocked; with a photo it releases on the SNAPSHOTTED fee, not the live %', async () => {
-  const order = makeOrder({
+// --- M4: delivery-proof gate REMOVED --------------------------------------
+// ADMIN-ORDERS-SLIDEOVER 2026-11-29 — reworked twice. First rework: the
+// old version asserted release-on-shopkeeper-confirm; that behaviour is
+// GONE by the user's new rule (2026-11-29 01:41): the shopkeeper's
+// confirmation only RECORDS their side. Second rework (2026-11-29
+// 01:47): the user decided "han image upload ni hogi" — the Batch 18 M4
+// photo gate is REMOVED entirely. No photo is required anywhere in the
+// confirm/release flow; the photo upload stays as OPTIONAL evidence
+// (dispute reasons 9-11). The L7 intent is preserved — the ADMIN's
+// release (after BOTH sides confirm) still uses the Rs 200 fee
+// SNAPSHOTTED at confirm time, not the live 5% — through the new
+// three-step flow, now with NO photo at any step.
+test('M4 + L7 — release needs NO delivery photo; both sides confirm and the admin releases on the SNAPSHOTTED fee, not the live %', async () => {
+  makeOrder({
     status: 'delivered',
     paymentMethod: 'online_advance',
     paymentStatus: 'held_in_escrow',
     amountHeld: 10000,
     platformFee: 200, // snapshotted at confirm, when the fee was 2%
-    deliveryProof: undefined,
+    deliveryProof: undefined, // no photo at any step (M4 gate removed 2026-11-29)
   });
+
+  // Meanwhile the env % moved 2% -> 5%: the release must still use the
+  // Rs 200 snapshot, not Rs 500.
+  process.env.PLATFORM_FEE_PERCENT = '5';
+
+  // Step 1 — shopkeeper confirms WITHOUT a photo: records ONLY their side, money stays held.
   const res1 = makeRes();
   await paymentController.confirmDeliveryReceipt(
     { params: { id: 'order1' }, body: {}, user: buyer },
     res1,
     makeNext()
   );
-  assert.equal(res1.statusCode, 400);
-  assert.equal(res1.body.error.code, 'DELIVERY_PROOF_REQUIRED');
-  assert.equal(order.paymentStatus, 'held_in_escrow');
+  assert.equal(res1.statusCode, 200);
+  assert.ok(res1.body.order.shopkeeperConfirmedAt);
+  assert.equal(res1.body.order.paymentStatus, 'held_in_escrow');
+  assert.equal(res1.body.order.payoutAmount, 0);
 
-  // Photo uploaded, and meanwhile the env % moved 2% -> 5%: the release
-  // must still use the Rs 200 snapshot, not Rs 500.
-  order.deliveryProof = { url: 'https://example.com/proof.jpg' };
-  process.env.PLATFORM_FEE_PERCENT = '5';
+  // Step 2 — supplier confirms their side.
   const res2 = makeRes();
-  await paymentController.confirmDeliveryReceipt(
-    { params: { id: 'order1' }, body: {}, user: buyer },
+  await paymentController.confirmDeliverySupplier(
+    { params: { id: 'order1' }, body: {}, user: supplier },
     res2,
     makeNext()
   );
   assert.equal(res2.statusCode, 200);
-  assert.equal(res2.body.order.paymentStatus, 'released');
-  assert.equal(res2.body.order.platformFee, 200);
-  assert.equal(res2.body.order.payoutAmount, 9800);
-  assert.equal(res2.body.order.amountHeld, 0);
+  assert.ok(res2.body.order.supplierConfirmedAt);
+  assert.equal(res2.body.order.paymentStatus, 'held_in_escrow');
+
+  // Step 3 — admin releases: snapshot fee (Rs 200), not the live 5%.
+  const res3 = makeRes();
+  await paymentController.releasePayment(
+    { params: { id: 'order1' }, body: {}, user: admin },
+    res3,
+    makeNext()
+  );
+  assert.equal(res3.statusCode, 200);
+  assert.equal(res3.body.order.paymentStatus, 'released');
+  assert.equal(res3.body.order.platformFee, 200);
+  assert.equal(res3.body.order.payoutAmount, 9800);
+  assert.equal(res3.body.order.amountHeld, 0);
 });
 
 test('M4 — delivery photo cannot be overwritten while a dispute is open or after the money is settled', async () => {

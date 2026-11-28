@@ -1,5 +1,7 @@
 "use client";
 
+// GROUP5-SHOPKEEPER-FIX 2026-11-29 — Compact sections; Notification Preferences now toggle switch buttons.
+
 import React, { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { PortalHeader } from '@/components/PortalHeader';
@@ -536,16 +538,16 @@ export function SettingsView({ role }: SettingsViewProps) {
   const avatarInitial = avatarDisplayName ? avatarDisplayName.charAt(0).toUpperCase() : '?';
 
   return (
-    <div className="space-y-8 max-w-4xl">
+    <div className="space-y-4 max-w-4xl">
       <PortalHeader
         title="Account Settings"
         subtitle={`${isSupplier ? 'Supplier' : 'Shopkeeper'} Portal`}
       />
 
       {/* Profile details — persisted via PATCH /api/auth/me */}
-      <div className="p-8 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm space-y-6">
+      <div className="p-5 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm space-y-6">
         <div>
-          <h3 className="text-lg font-bold text-slate-900 dark:text-white">
+          <h3 className="text-base font-bold text-slate-900 dark:text-white">
             {isSupplier ? 'Enterprise Information' : 'Personal Information'}
           </h3>
           <p className="text-xs text-slate-500 mt-0.5">
@@ -734,9 +736,9 @@ export function SettingsView({ role }: SettingsViewProps) {
       </div>
 
       {/* Security — verified server-side against the stored hash */}
-      <div className="p-8 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm space-y-6">
+      <div className="p-5 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm space-y-6">
         <div>
-          <h3 className="text-lg font-bold text-slate-900 dark:text-white">Security &amp; Password</h3>
+          <h3 className="text-base font-bold text-slate-900 dark:text-white">Security &amp; Password</h3>
           <p className="text-xs text-slate-500 mt-0.5">Ensure your account uses a strong password</p>
         </div>
 
@@ -790,9 +792,9 @@ export function SettingsView({ role }: SettingsViewProps) {
       <TwoFactorSettings role={role} />
 
       {/* Notification channels — stored per account */}
-      <div className="p-8 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm space-y-6">
+      <div className="p-5 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm space-y-6">
         <div>
-          <h3 className="text-lg font-bold text-slate-900 dark:text-white">Notification Preferences</h3>
+          <h3 className="text-base font-bold text-slate-900 dark:text-white">Notification Preferences</h3>
           <p className="text-xs text-slate-500 mt-0.5">Control your notification preferences</p>
         </div>
 
@@ -802,19 +804,30 @@ export function SettingsView({ role }: SettingsViewProps) {
               key={item.key}
               className="flex items-center justify-between gap-4 py-2 border-b border-slate-100 dark:border-slate-800 last:border-b-0"
             >
-              <label
-                htmlFor={`notify-${item.key}`}
-                className="text-xs font-medium text-slate-700 dark:text-slate-300"
-              >
+              <span className="text-xs font-medium text-slate-700 dark:text-slate-300">
                 {item.label}
-              </label>
-              <input
-                id={`notify-${item.key}`}
-                type="checkbox"
-                checked={notifications[item.key]}
-                onChange={(e) => toggleNotification(item.key, e.target.checked)}
-                className="w-4 h-4 rounded text-asan-accent focus:ring-asan-accent shrink-0"
-              />
+              </span>
+              {/* Toggle switch button (was a plain square checkbox). Same
+                  behaviour: tap toggles, auto-saves immediately via
+                  toggleNotification to per-account localStorage, no Save
+                  button. Real button with aria-pressed for a11y. */}
+              <button
+                type="button"
+                aria-pressed={notifications[item.key]}
+                aria-label={item.label}
+                onClick={() => toggleNotification(item.key, !notifications[item.key])}
+                className={`relative w-11 h-6 shrink-0 rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-asan-accent/50 ${
+                  notifications[item.key]
+                    ? 'bg-asan-accent'
+                    : 'bg-slate-300 dark:bg-slate-700'
+                }`}
+              >
+                <span
+                  className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${
+                    notifications[item.key] ? 'left-[22px]' : 'left-0.5'
+                  }`}
+                />
+              </button>
             </div>
           ))}
         </div>

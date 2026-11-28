@@ -1,5 +1,7 @@
 "use client";
 
+// GROUP5-SHOPKEEPER-FIX 2026-11-29 — "Edit in Settings" removed; profile info/stat boxes no longer cut off or overlapped.
+
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ProductCard } from '@/components/ProductCard';
@@ -19,7 +21,6 @@ import {
   MapPin,
   Navigation,
   Package,
-  Pencil,
   Phone,
   ShieldCheck,
   ShoppingCart,
@@ -145,19 +146,10 @@ export function ProfileView({ role }: ProfileViewProps) {
 
   return (
     <div className="space-y-8 max-w-5xl">
-      {/* Bell fix — this component used to render its own "Business Profile"
-          title block. The profile pages now render PortalHeader themselves
-          (same as the other portal pages), so the title block is removed
-          here to avoid two titles; only the Edit button stays. */}
-      <div className="flex justify-end">
-        <Link
-          href={`/${role}/settings`}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-asan-accent hover:bg-asan-accent-hover text-white text-xs font-bold shadow-md shadow-asan-accent-hover/20 transition self-start sm:self-auto"
-        >
-          <Pencil className="w-3.5 h-3.5" />
-          <span>Edit in Settings</span>
-        </Link>
-      </div>
+      {/* The profile pages render PortalHeader themselves (same as the other
+          portal pages), so this component renders no title block. There is
+          no edit button here: editing happens via Settings in the sidebar,
+          which already exists. */}
 
       {error && (
         <div className="rounded-2xl border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/30 p-4 text-sm text-red-700 dark:text-red-300">
@@ -271,7 +263,7 @@ export function ProfileView({ role }: ProfileViewProps) {
           <Mail className="w-5 h-5 text-asan-accent shrink-0" />
           <div className="min-w-0">
             <p className="text-xs font-bold text-slate-900 dark:text-white">Email</p>
-            <p className="text-xs text-slate-400 truncate">{profile.email || '—'}</p>
+            <p className="text-xs text-slate-400 break-all">{profile.email || '—'}</p>
           </div>
         </div>
 
@@ -279,7 +271,7 @@ export function ProfileView({ role }: ProfileViewProps) {
           <Phone className="w-5 h-5 text-asan-accent shrink-0" />
           <div className="min-w-0">
             <p className="text-xs font-bold text-slate-900 dark:text-white">Phone</p>
-            <p className="text-xs text-slate-400 truncate">{profile.phone || '—'}</p>
+            <p className="text-xs text-slate-400">{profile.phone || '—'}</p>
           </div>
         </div>
 
@@ -287,7 +279,7 @@ export function ProfileView({ role }: ProfileViewProps) {
           <Building2 className="w-5 h-5 text-asan-accent shrink-0" />
           <div className="min-w-0">
             <p className="text-xs font-bold text-slate-900 dark:text-white">Account Type</p>
-            <p className="text-xs text-slate-400 truncate">{ROLE_LABEL[role]}</p>
+            <p className="text-xs text-slate-400">{ROLE_LABEL[role]}</p>
           </div>
         </div>
 
@@ -297,7 +289,7 @@ export function ProfileView({ role }: ProfileViewProps) {
             <p className="text-xs font-bold text-slate-900 dark:text-white">
               {profile.verified ? 'KYC Approved' : 'KYC Pending'}
             </p>
-            <p className="text-xs text-slate-400 truncate">
+            <p className="text-xs text-slate-400 leading-snug">
               {profile.createdAt ? `Member since ${formatDate(profile.createdAt)}` : '—'}
             </p>
           </div>
@@ -307,20 +299,21 @@ export function ProfileView({ role }: ProfileViewProps) {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {isSupplier ? (
           <>
-            <StatsCard title="Total Revenue" value={formatPKR(totalSpent)} icon={CreditCard} />
-            <StatsCard title="Active Listings" value={String(activeListings)} icon={Package} />
-            <StatsCard title="Orders Received" value={String(orders.length)} icon={ShoppingCart} />
-            <StatsCard title="Pending Orders" value={String(pendingOrders)} icon={Clock} />
+            <StatsCard title="Total Revenue" value={formatPKR(totalSpent)} icon={CreditCard} valueClassName="text-xl sm:text-xl" />
+            <StatsCard title="Active Listings" value={String(activeListings)} icon={Package} valueClassName="text-xl sm:text-xl" />
+            <StatsCard title="Orders Received" value={String(orders.length)} icon={ShoppingCart} valueClassName="text-xl sm:text-xl" />
+            <StatsCard title="Pending Orders" value={String(pendingOrders)} icon={Clock} valueClassName="text-xl sm:text-xl" />
           </>
         ) : (
           <>
-            <StatsCard title="Orders Placed" value={String(orders.length)} icon={ShoppingCart} />
-            <StatsCard title="Total Spent" value={formatPKR(totalSpent)} icon={CreditCard} />
-            <StatsCard title="Pending Orders" value={String(pendingOrders)} icon={Clock} />
+            <StatsCard title="Orders Placed" value={String(orders.length)} icon={ShoppingCart} valueClassName="text-xl sm:text-xl" />
+            <StatsCard title="Total Spent" value={formatPKR(totalSpent)} icon={CreditCard} valueClassName="text-xl sm:text-xl" />
+            <StatsCard title="Pending Orders" value={String(pendingOrders)} icon={Clock} valueClassName="text-xl sm:text-xl" />
             <StatsCard
               title="Delivered"
               value={String(orders.filter((o) => o.status === 'delivered').length)}
               icon={Package}
+              valueClassName="text-xl sm:text-xl"
             />
           </>
         )}

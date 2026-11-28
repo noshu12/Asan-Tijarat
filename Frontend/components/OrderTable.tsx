@@ -1,3 +1,4 @@
+// GROUP5-SHOPKEEPER-FIX 2026-11-29
 "use client";
 
 import React, { useState } from 'react';
@@ -11,9 +12,19 @@ import { Button } from '@/components/ui/button';
 import { ProductImage } from '@/components/ProductImage';
 import { Eye, Truck, Download, MapPin, Navigation, X, ExternalLink } from 'lucide-react';
 
-// Batch 05 — detailsHref opens the full order page (payment, chat, dispute,
-// rating). When it is not passed (admin lists) the table keeps its old shape.
-export function OrderTable({ orders, onCancel, detailsHref }: { orders: Order[]; onCancel?: (order: Order) => void; detailsHref?: (order: Order) => string }) {
+// GROUP5 — the ExternalLink arrow renders ONLY when `detailsHref` is
+// passed (supplier tables — their detail page still exists; Group 6
+// wires the supplier slide-over). Shopkeeper pages pass `onSelect`
+// instead and never pass `detailsHref`, so no arrow renders for them:
+// row click + Eye open the slide-over. Callers without `onSelect` keep
+// the old Eye → quick-view Modal (admin dashboard Recent Orders).
+export function OrderTable({ orders, onCancel, onSelect, detailsHref, footer }: {
+  orders: Order[];
+  onCancel?: (order: Order) => void;
+  onSelect?: (order: Order) => void;
+  detailsHref?: (order: Order) => string;
+  footer?: React.ReactNode;
+}) {
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
 
   const getStatusVariant = (status: OrderStatus) => {
@@ -26,11 +37,22 @@ export function OrderTable({ orders, onCancel, detailsHref }: { orders: Order[];
     }
   };
 
+  // Eye opens the slide-over when one is wired, else the quick-view Modal.
+  const handleView = (order: Order) => {
+    if (onSelect) {
+      onSelect(order);
+      return;
+    }
+    setSelectedOrder(order);
+  };
+
   return (
     <>
-      <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
+      {/* GROUP5 — Admin Orders-style fixed-height box: internal scroll
+          only, sticky header, ≥6 orders visible (500px ≈ 7 rows). */}
+      <div className="overflow-x-auto overflow-y-auto max-h-[500px] rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
         <table className="min-w-[720px] w-full text-left text-sm">
-          <thead className="bg-slate-50 dark:bg-slate-800/60 text-xs font-semibold uppercase text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
+          <thead className="sticky top-0 z-10 bg-slate-50 dark:bg-slate-800/60 text-xs font-semibold uppercase text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
             <tr>
               <th className="px-5 py-3.5">Order ID</th>
               <th className="px-5 py-3.5">Party / Product</th>
@@ -42,7 +64,11 @@ export function OrderTable({ orders, onCancel, detailsHref }: { orders: Order[];
           </thead>
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
             {orders.map((order) => (
-              <tr key={order.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition">
+              <tr
+                key={order.id}
+                onClick={onSelect ? () => onSelect(order) : undefined}
+                className={`hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition ${onSelect ? 'cursor-pointer' : ''}`}
+              >
                 <td className="px-5 py-4 font-mono font-bold text-xs text-asan-accent dark:text-asan-accent-light whitespace-nowrap">
                   {order.orderNumber}
                 </td>
@@ -69,7 +95,7 @@ export function OrderTable({ orders, onCancel, detailsHref }: { orders: Order[];
                   <div className="inline-flex items-center gap-1 justify-end">
                     {onCancel && order.status === 'pending' && (
                       <button
-                        onClick={() => onCancel(order)}
+                        onClick={(e) => { e.stopPropagation(); onCancel(order); }}
                         className="p-1.5 min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg text-red-500 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/40 transition"
                         title="Cancel this order"
                       >
@@ -77,7 +103,7 @@ export function OrderTable({ orders, onCancel, detailsHref }: { orders: Order[];
                       </button>
                     )}
                     <button
-                      onClick={() => setSelectedOrder(order)}
+                      onClick={(e) => { e.stopPropagation(); handleView(order); }}
                       className="p-1.5 min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg text-slate-500 hover:text-asan-dark hover:bg-slate-100 dark:hover:bg-slate-800 transition"
                       title="View Order Details"
                     >
@@ -98,6 +124,11 @@ export function OrderTable({ orders, onCancel, detailsHref }: { orders: Order[];
             ))}
           </tbody>
         </table>
+        {footer && (
+          <div className="sticky bottom-0 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 px-5 py-2.5 text-xs text-slate-500">
+            {footer}
+          </div>
+        )}
       </div>
 
       <Modal

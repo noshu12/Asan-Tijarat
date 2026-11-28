@@ -1,5 +1,7 @@
 "use client";
 
+// GROUP5-SHOPKEEPER-FIX 2026-11-29 — Cart compact: cards hug content, no Recommended strip.
+
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { PortalHeader } from '@/components/PortalHeader';
@@ -17,6 +19,7 @@ import { Loader } from '@/components/ui/loader';
 import { ProductImage } from '@/components/ProductImage';
 import { useRealtime } from '@/hooks/useRealtime';
 import { trackCheckoutStart, trackOrderPlaced } from '@/lib/analytics';
+import { getDefaultMethod, type SavedMethod } from '@/lib/payment-methods';
 
 export default function ShopkeeperCartPage() {
   const { user, loading: authLoading } = useAuth();
@@ -30,7 +33,19 @@ export default function ShopkeeperCartPage() {
   // shopkeeper pays through their OWN bank/JazzCash/Raast app — no money
   // moves through an API; the reference is submitted from My Orders.
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('online_advance');
-  const [paymentChannel, setPaymentChannel] = useState<PaymentChannel>('bank');
+  // GROUP5 — the "Pay through" channel select is REMOVED (no channel
+  // select, no trx): the modal shows the SAVED method instead. The
+  // createOrder payload below still sends the default channel value
+  // unchanged until Shaheem's gateway defines what replaces it.
+  const [paymentChannel] = useState<PaymentChannel>('bank');
+  // GROUP5 — saved method shown in the checkout modal (default method
+  // from the Payment Methods page; seeds the placeholder methods on
+  // first load — see lib/payment-methods.ts).
+  const [savedMethod, setSavedMethod] = useState<SavedMethod | null>(null);
+  useEffect(() => {
+    if (!checkoutOpen) return;
+    setSavedMethod(getDefaultMethod(user?.id ?? null));
+  }, [checkoutOpen, user?.id]);
   const {
     coords,
     locating,
@@ -153,7 +168,7 @@ export default function ShopkeeperCartPage() {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-4">
       <PortalHeader
         title="Shopping Cart"
         subtitle="Shopkeeper Portal • cart is saved on this device until checkout"
@@ -232,13 +247,13 @@ export default function ShopkeeperCartPage() {
       )}
       {items.length > 0 && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          <div className="lg:col-span-2 p-6 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
+          <div className="lg:col-span-2 p-4 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm h-fit">
             <h3 className="text-base font-bold text-slate-900 dark:text-white mb-4">
               Cart Items ({items.length})
             </h3>
             <div className="divide-y divide-slate-100 dark:divide-slate-800">
               {items.map((entry) => (
-                <div key={entry.product.id} className="flex items-center justify-between gap-4 py-4">
+                <div key={entry.product.id} className="flex items-center justify-between gap-4 py-3">
                   <div className="flex items-center gap-3 min-w-0">
                     <ProductImage src={entry.product.image} alt={entry.product.name} className="w-14 h-14 rounded-lg object-cover shrink-0" width={56} height={56} />
                     <div className="min-w-0">
@@ -279,7 +294,7 @@ export default function ShopkeeperCartPage() {
               ))}
             </div>
           </div>
-          <div className="p-6 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm h-fit">
+          <div className="p-4 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm h-fit">
             <h3 className="text-base font-bold text-slate-900 dark:text-white mb-4">Order Summary</h3>
             <div className="space-y-2 text-xs">
               <div className="flex justify-between text-slate-500">
@@ -365,9 +380,11 @@ export default function ShopkeeperCartPage() {
               </p>
             )}
           </div>
-          {/* Batch 05 — payment method + channel. No money moves here: the
-              shopkeeper pays through their own bank/JazzCash/Raast app and
-              submits the reference from My Orders afterwards. */}
+          {/* GROUP5 — payment method + SAVED method (no channel select, no
+              trx): the shopkeeper pays with the saved method from the
+              Payment Methods page; processing is Shaheem's gateway. The
+              createOrder payload below still sends the default channel
+              value unchanged until the gateway defines what replaces it. */}
           <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 p-3 space-y-3">
             <p className="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
               Payment Method
@@ -399,18 +416,16 @@ export default function ShopkeeperCartPage() {
                 <span className="block text-xs text-slate-500">Check the goods first, then pay online when they arrive.</span>
               </span>
             </label>
-            <label className="block text-xs">
-              <span className="font-semibold text-slate-700 dark:text-slate-300">Pay through</span>
-              <select
-                value={paymentChannel}
-                onChange={(e) => setPaymentChannel(e.target.value as PaymentChannel)}
-                className="mt-1 w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs dark:bg-slate-900 dark:border-slate-700 dark:text-white focus:outline-none"
-              >
-                <option value="bank">Bank transfer</option>
-                <option value="raast">Raast (instant, free)</option>
-                <option value="jazzcash">JazzCash</option>
-              </select>
-            </label>
+            {/* GROUP5 — saved payment method from the Payment Methods page,
+                with a Change link there. No channel select, no trx. */}
+            <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-200 dark:border-slate-700">
+              <p className="text-xs text-slate-500">
+                Paying with: <span className="font-bold text-slate-900 dark:text-white">{savedMethod ? savedMethod.label : 'No payment method saved yet'}</span>
+              </p>
+              <Link href="/shopkeeper/payment-methods" className="shrink-0 text-xs font-bold text-asan-accent dark:text-asan-accent-light hover:underline">
+                {savedMethod ? 'Change' : 'Add a payment method'}
+              </Link>
+            </div>
           </div>
           <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 p-3 text-xs space-y-1">
             <div className="flex justify-between text-slate-500">

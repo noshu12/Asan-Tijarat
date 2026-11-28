@@ -1,4 +1,5 @@
 "use client";
+// ADMIN-ORDERS-SLIDEOVER 2026-11-29
 
 import React, { useEffect, useRef, useState } from 'react';
 import { api, fileUrl } from '@/lib/api';
@@ -404,14 +405,23 @@ export function OrderDetail({ orderId, role }: { orderId: string; role: 'shopkee
 
         {isBuyer && order.status === 'delivered' && order.paymentMethod === 'online_advance' && order.paymentStatus === 'held_in_escrow' && (
           <div className="pt-3 border-t border-slate-100 dark:border-slate-800">
-            <p className="text-xs text-slate-500 mb-2">Goods arrived? Confirm receipt to release the escrowed payment to the supplier (fee deducted).</p>
-            <Button
-              type="button"
-              disabled={busy}
-              onClick={() => void run(async () => { await api.confirmDelivery(orderId); }, 'Delivery confirmed — payment released to the supplier.')}
-            >
-              Confirm Delivery Received
-            </Button>
+            {order.shopkeeperConfirmedAt ? (
+              <>
+                <p className="text-xs font-bold text-emerald-700 dark:text-emerald-300">You confirmed delivery on {formatDate(order.shopkeeperConfirmedAt)}.</p>
+                <p className="text-xs text-slate-500 mt-1">Waiting for the supplier to confirm and the admin to release the payment.</p>
+              </>
+            ) : (
+              <>
+                <p className="text-xs text-slate-500 mb-2">Goods arrived? Confirm receipt — the payment releases once the supplier also confirms and the admin approves it.</p>
+                <Button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void run(async () => { await api.confirmDelivery(orderId); }, 'Delivery confirmed. The payment releases once the supplier also confirms and the admin approves it.')}
+                >
+                  Confirm Delivery Received
+                </Button>
+              </>
+            )}
           </div>
         )}
 
@@ -450,6 +460,33 @@ export function OrderDetail({ orderId, role }: { orderId: string; role: 'shopkee
               className="mt-1 block w-full text-xs text-slate-500 file:mr-3 file:px-3 file:py-2 file:rounded-lg file:border-0 file:bg-asan-dark file:text-white file:text-xs file:font-bold hover:file:bg-asan-mid"
             />
           </label>
+        )}
+        {/* Both-sides delivery confirmation (supplier side): confirming here
+            records supplierConfirmedAt (1/2). It does NOT release the
+            payment — the shopkeeper must also confirm and the admin must
+            release it. Without this button the supplier had no way to
+            confirm at all. Photo upload above is unchanged. */}
+        {!isBuyer && order.status === 'delivered' && !disputeOpen && (
+          <div className="pt-3 border-t border-slate-100 dark:border-slate-800">
+            {order.supplierConfirmedAt ? (
+              <>
+                <p className="text-xs font-bold text-emerald-700 dark:text-emerald-300">You confirmed delivery on {formatDate(order.supplierConfirmedAt)}.</p>
+                <p className="text-xs text-slate-500 mt-1">Waiting for the shopkeeper&apos;s confirmation and the admin&apos;s release.</p>
+              </>
+            ) : (
+              <>
+                <p className="text-xs text-slate-500 mb-2">Delivered the goods? Confirm delivery — the payment releases once the shopkeeper also confirms and the admin approves it.</p>
+                <Button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void run(async () => { await api.confirmDeliverySupplier(orderId); }, 'Delivery confirmed. The payment releases once the shopkeeper also confirms and the admin approves it.')}
+                  className="bg-emerald-600 hover:bg-emerald-700"
+                >
+                  Confirm Delivery
+                </Button>
+              </>
+            )}
+          </div>
         )}
       </div>
 

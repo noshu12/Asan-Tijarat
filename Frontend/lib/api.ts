@@ -420,6 +420,22 @@ export interface ShopkeeperAnalytics {
   dailySpent: AnalyticsDayBucket[];
 }
 
+/** Daily spend for the shopkeeper dashboard/analytics charts — one
+    point per day in the window, oldest first, zero-filled. prevTotal
+    is the previous equal-length period's spend, for the
+    vs-previous-period pill. Mirrors the admin trade-volume shape,
+    with `spent` instead of `revenue`/`fee`. */
+export interface ShopkeeperSpendingPoint {
+  date: string; // YYYY-MM-DD
+  spent: number;
+  orders: number;
+}
+export interface ShopkeeperSpending {
+  range: number;
+  prevTotal: number;
+  points: ShopkeeperSpendingPoint[];
+}
+
 export const api = {
   /**
    * Sign-in step 1. Admins with 2FA enabled get `{ requires2FA: true, tempToken }`
@@ -706,9 +722,28 @@ export const api = {
   submitPaymentReference: (id: string, payload: { reference: string; channel: PaymentChannel }) =>
     request<{ order: Order }>(`/api/orders/${id}/payment-reference`, { method: 'POST', body: payload }),
 
-  /** Shopkeeper confirms the goods arrived — releases escrowed payment. */
+  /**
+   * Group 5 (2026-11-29) — shopkeeper confirms payment with a SAVED payment
+   * method (slide-over Confirm Payment). Records the payment as submitted
+   * for the admin to confirm — same flow as submitPaymentReference, no new
+   * payment status, no gateway. Only the method's display label is sent.
+   */
+  submitSavedPayment: (id: string, payload: { label: string }) =>
+    request<{ order: Order }>(`/api/orders/${id}/payment-saved-method`, { method: 'POST', body: payload }),
+
+  /** Shopkeeper confirms the goods arrived — records shopkeeperConfirmedAt
+      (one side of the both-sides delivery confirmation). It does NOT release
+      the payment on its own: the escrow releases only once the supplier
+      also confirms AND the admin releases it. */
   confirmDelivery: (id: string) =>
     request<{ order: Order }>(`/api/orders/${id}/confirm-delivery`, { method: 'POST' }),
+
+  // ADMIN-ORDERS-SLIDEOVER 2026-11-29
+  /** Supplier confirms the delivery — records supplierConfirmedAt (the
+      other side of the both-sides confirmation). Same rule as above: no
+      release until the shopkeeper also confirms and the admin releases. */
+  confirmDeliverySupplier: (id: string) =>
+    request<{ order: Order }>(`/api/orders/${id}/confirm-delivery-supplier`, { method: 'POST' }),
 
   /** Supplier uploads one delivery-proof photo (base64 data URL). */
   uploadDeliveryProof: (id: string, payload: { dataUrl: string; name?: string }) =>
@@ -781,6 +816,18 @@ export const api = {
 
   shopkeeperAnalytics: () =>
     request<ShopkeeperAnalytics>('/api/analytics/shopkeeper'),
+
+  shopkeeper: {
+    // GROUP5-SHOPKEEPER-FIX 2026-11-29 — daily spend for the shopkeeper
+    // dashboard/analytics charts; range clamps to 7 / 14 / 30 (default
+    // 7), modelled on api.admin.tradeVolume. Points are zero-filled,
+    // oldest first; prevTotal is the previous equal-length period's
+    // spend, for the vs-previous change on the card.
+    spending: (range: number) => {
+      const valid = [7, 14, 30].includes(range) ? range : 7;
+      return request<ShopkeeperSpending>(`/api/analytics/shopkeeper/spending?range=${valid}`);
+    },
+  },
 
   /* ── Admin API (requires an admin session) ────────────────────────── */
   admin: {
@@ -875,6 +922,13 @@ export const api = {
     /* ── Batch 05 — admin confirms a submitted payment (escrow / paid) ── */
     confirmPayment: (orderId: string) =>
       request<{ order: Order }>(`/api/admin/orders/${orderId}/confirm-payment`, { method: 'POST' }),
+
+    /** Admin releases escrowed payment to the supplier — allowed only once
+        BOTH sides confirmed delivery (shopkeeperConfirmedAt +
+        supplierConfirmedAt, i.e. 2/2). The backend enforces the gate; the
+        slide-over only disables the button early with the reason. */
+    releasePayment: (orderId: string) =>
+      request<{ order: Order }>(`/api/admin/orders/${orderId}/release-payment`, { method: 'POST' }),
 
     /* ── Batch 18 — admin cancels a stuck order (escrow held, supplier
        unresponsive). Body is optional ({ reason? }) — the UI sends none,

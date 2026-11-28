@@ -1,4 +1,6 @@
 import React from 'react';
+
+// GROUP5-SHOPKEEPER-FIX 2026-11-29 — additive optional valueClassName prop only; existing callers render exactly as before.
 import { Card } from '@/components/ui/card';
 import { LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -19,19 +21,24 @@ export interface StatsCardProps {
   // Trade Volume chart on the admin dashboard). Cards without it
   // render exactly as before.
   children?: React.ReactNode;
+  // Optional extra classes for the value line (e.g. ProfileView passes
+  // "text-xl sm:text-xl" so a long amount like Rs 1,459,535 fits on one
+  // line clear of the icon tile). Additive only: callers that pass
+  // nothing render exactly as before.
+  valueClassName?: string;
   // Optional plain sub-line under the number (e.g. the Total Users
   // breakdown or "Latest on <date>") — neutral muted text, not a pill.
   // Additive only: existing callers pass nothing and render as before.
   subline?: string;
 }
 
-export function StatsCard({ title, value, change, isPositive = true, icon: Icon, changeSuffix = 'vs last month', size = 'md', className, children, subline }: StatsCardProps) {
+export function StatsCard({ title, value, change, isPositive = true, icon: Icon, changeSuffix = 'vs last month', size = 'md', className, children, subline, valueClassName }: StatsCardProps) {
   return (
     <Card className={cn("hover:border-asan-accent/40 transition", size === 'lg' ? 'p-6' : 'p-5', className)}>
       <div className="flex items-start justify-between">
       <div className="min-w-0">
         <p className="text-xs font-medium text-slate-500 dark:text-slate-400">{title}</p>
-        <p className={cn("font-extrabold text-slate-900 dark:text-white mt-1 tracking-tight break-words", size === 'lg' ? 'text-4xl sm:text-5xl' : 'text-2xl sm:text-3xl')}>
+        <p className={cn("font-extrabold text-slate-900 dark:text-white mt-1 tracking-tight break-words", size === 'lg' ? 'text-4xl sm:text-5xl' : 'text-2xl sm:text-3xl', valueClassName)}>
           {value}
         </p>
         {subline && (

@@ -31,6 +31,7 @@
 // ────────────────────────────────────────────────────────────
 const mongoose = require('mongoose');
 const Order = require('../models/Order');
+const { queryString } = require('../utils/safeQuery');
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const WINDOW_DAYS = 14;
@@ -56,6 +57,28 @@ function windowStart() {
   const now = new Date();
   const utcMidnight = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
   return new Date(utcMidnight - (WINDOW_DAYS - 1) * DAY_MS);
+}
+
+// GROUP5-SHOPKEEPER-FIX 2026-11-29 — range-parameterised versions of
+// dayBuckets()/windowStart() for the shopkeeper spending endpoint
+// (7/14/30 days; the 14-day helpers above stay untouched for
+// getShopkeeperAnalytics, whose dailySpent response shape must not
+// change). Same UTC-midnight rule: buckets oldest first, zero-filled.
+function dayBucketsFor(range) {
+  const now = new Date();
+  const utcMidnight = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  const buckets = [];
+  for (let i = range - 1; i >= 0; i--) {
+    const d = new Date(utcMidnight - i * DAY_MS);
+    buckets.push({ date: d.toISOString().slice(0, 10), spent: 0, orders: 0 });
+  }
+  return buckets;
+}
+
+function windowStartFor(range) {
+  const now = new Date();
+  const utcMidnight = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  return new Date(utcMidnight - (range - 1) * DAY_MS);
 }
 
 /** Fills the zero-filled day buckets from one aggregated row per day. */
@@ -253,4 +276,82 @@ async function getShopkeeperAnalytics(req, res, next) {
   }
 }
 
-module.exports = { getSupplierAnalytics, getShopkeeperAnalytics };
+/**
+ * GET /api/analytics/shopkeeper/spending?range=7|14|30
+ * Daily spend for the signed-in shopkeeper's dashboard/analytics
+ * charts, plus the previous-period total for the vs-previous-period
+ * comparison. Modelled on the admin getTradeVolume
+ * (Backend/src/controllers/admin.controller.js): per-day points
+ * { date, spent, orders }, oldest first, zero-filled, UTC calendar
+ * days; prevTotal is the same non-cancelled $totalAmount sum over the
+ * previous equal-length period [start - range days, start).
+ * Shopkeeper-scoped: BOTH pipelines match buyerId = the signed-in
+ * user, so another shopkeeper's orders can never leak in. Cancelled
+ * orders contribute 0 (same $ne 'cancelled' definition as
+ * getShopkeeperAnalytics). range defaults to 7; anything else → 400
+ * INVALID_RANGE and no query runs.
+ */
+async function getShopkeeperSpending(req, res, next) {
+  try {
+    if (req.user.role !== 'shopkeeper') {
+      return res.status(403).json({
+        error: { code: 'FORBIDDEN', message: 'Shopkeeper spending is only available to shopkeepers.' },
+      });
+    }
+
+    // Batch 17 (L1) — raw req.query values never reach Mongoose:
+    // queryString() rejects operator objects (?range[$ne]=7) with null.
+    const rangeRaw = queryString(req.query.range);
+    const range = rangeRaw === undefined ? 7 : Number(rangeRaw);
+    if (rangeRaw === null || !Number.isInteger(range) || ![7, 14, 30].includes(range)) {
+      return res.status(400).json({
+        error: { code: 'INVALID_RANGE', message: 'range must be 7, 14 or 30.' },
+      });
+    }
+
+    const buyerId = new mongoose.Types.ObjectId(req.user._id);
+    const now = new Date();
+    const utcMidnight = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+    const start = windowStartFor(range);
+    const prevStart = new Date(utcMidnight - (2 * range - 1) * DAY_MS);
+
+    const [rows, prevAgg] = await Promise.all([
+      Order.aggregate([
+        { $match: { buyerId, status: { $ne: 'cancelled' }, createdAt: { $gte: start } } },
+        {
+          $group: {
+            _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } },
+            spent: { $sum: '$totalAmount' },
+            orders: { $sum: 1 },
+          },
+        },
+        { $sort: { _id: 1 } },
+      ]),
+      // Previous-period total spend — same shopkeeper, same
+      // non-cancelled definition, no day grouping needed.
+      Order.aggregate([
+        { $match: { buyerId, status: { $ne: 'cancelled' }, createdAt: { $gte: prevStart, $lt: start } } },
+        { $group: { _id: null, total: { $sum: '$totalAmount' } } },
+      ]),
+    ]);
+    const prevTotal = (prevAgg[0] && prevAgg[0].total) || 0;
+
+    // Zero-fill: a day with no orders has no aggregate row, so every
+    // day in the window is seeded first (oldest first), then filled
+    // from the rows — same fillDaily() idea as bucketDaily() above.
+    const points = dayBucketsFor(range);
+    const index = new Map(points.map((p, i) => [p.date, i]));
+    for (const row of rows || []) {
+      const i = index.get(row._id);
+      if (i === undefined) continue;
+      points[i].spent += row.spent || 0;
+      points[i].orders += row.orders || 0;
+    }
+
+    res.json({ range, prevTotal, points });
+  } catch (err) {
+    next(err);
+  }
+}
+
+module.exports = { getSupplierAnalytics, getShopkeeperAnalytics, getShopkeeperSpending };
