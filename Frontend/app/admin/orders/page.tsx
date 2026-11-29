@@ -10,12 +10,15 @@ import { api } from '@/lib/api';
 import { useAuth } from '@/context/AuthProvider';
 import { Order, OrderStatus, PAYMENT_METHOD_LABEL } from '@/lib/types';
 import { Button } from '@/components/ui/button';
+import { Dropdown } from '@/components/ui/dropdown';
 import { formatPKR, formatDate, capitalize } from '@/lib/utils';
 import { idFromEventLink, ORDER_EVENT_TYPES, PAYMENT_EVENT_TYPES, useLiveRefreshKey, useRealtimeEvent } from '@/hooks/useRealtime';
 
 // GROUP3-ADMIN-FIX 2026-11-28
 // ADMIN-ORDERS-SLIDEOVER 2026-11-29
 // ADMIN-ACTION-COLUMN-FIX 2026-11-29
+// ADMIN-MOBILE-SCROLL 2026-11-29
+// ADMIN-ORDERS-FILTER-DROPDOWN 2026-11-29
 
 const TABS: ('All' | OrderStatus)[] = ['All', 'pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled'];
 
@@ -382,8 +385,8 @@ export default function AdminOrdersPage() {
         </div>
       )}
 
-      <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-        <div className="relative flex-1">
+      <div className="flex flex-nowrap items-center gap-3">
+        <div className="relative flex-1 min-w-0">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
@@ -402,23 +405,34 @@ export default function AdminOrdersPage() {
             className="pl-9 pr-4 py-2 w-full rounded-xl border border-slate-200 bg-white text-xs dark:bg-slate-900 dark:border-slate-800 dark:text-white focus:outline-none focus:border-asan-accent transition"
           />
         </div>
-      </div>
-
-      <div className="flex items-center gap-2 overflow-x-auto pb-2">
-        {TABS.map((tab) => (
-          <button
-            key={tab}
-            type="button"
-            onClick={() => { setPage(1); setActiveTab(tab); }}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition ${
-              activeTab === tab
-                ? 'bg-asan-dark text-white shadow-md'
-                : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50'
-            }`}
-          >
-            {statusLabel(tab)}
-          </button>
-        ))}
+        {/* Filter dropdown — the 7 status pills used to sit in an open
+            row below the search (cut off on mobile: "Processi..."). Now
+            one Filter dropdown right of the search in the SAME row, on
+            mobile too (flex-nowrap row: search flex-1 min-w-0, dropdown
+            shrink-0 — it never wraps below the search). Same options
+            (TABS + statusLabel), same behaviour: single-select, page
+            resets to 1 on change. search={false} per the Users filter
+            precedent (6 options, no search inside the panel — Ustad's
+            2026-11-28 call); 7 options fit without one. prefix="Filter"
+            so the button reads "Filter: All" like the marketplace's
+            "Category: All". panelClassName="right-0": the shared
+            Dropdown's panel is left-0 below sm, so under a right-edge
+            button it would slide off the right edge on mobile — with no
+            width + left:0 + right:0 it stretches to the button's width
+            instead (shrink-fits right-aligned on sm+). listMaxH 260
+            shows all 7 options without an inner scrollbar. */}
+        <div className="shrink-0">
+          <Dropdown
+            options={TABS.map((t) => ({ value: t, label: statusLabel(t) }))}
+            value={activeTab}
+            onChange={(v) => { setPage(1); setActiveTab(v as 'All' | OrderStatus); }}
+            prefix="Filter"
+            search={false}
+            panelClassName="right-0"
+            listMaxH={260}
+            ariaLabel="Filter by status"
+          />
+        </div>
       </div>
 
       {loading ? (
@@ -429,8 +443,8 @@ export default function AdminOrdersPage() {
           <p className="text-sm text-slate-500">No orders match the selected filter.</p>
         </div>
       ) : (
-        <div className="max-h-[500px] overflow-y-auto overflow-x-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
-          <table className="table-fixed w-full text-left text-sm">
+        <div className="max-h-[500px] overflow-y-auto overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
+          <table className="table-fixed min-w-[880px] w-full text-left text-sm">
             <colgroup>
               <col style={{ width: 96 }} />
               <col />

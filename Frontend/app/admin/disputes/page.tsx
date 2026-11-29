@@ -38,6 +38,7 @@ const DECISION_OPTIONS: { value: DisputeDecision; label: string }[] = [
 ];
 
 // GROUP3-ADMIN-FIX 2026-11-28
+// ADMIN-MOBILE-SCROLL 2026-11-29
 
 export default function AdminDisputesPage() {
   const { loading: authLoading } = useAuth();
@@ -375,7 +376,7 @@ export default function AdminDisputesPage() {
           <aside
             role="dialog"
             aria-label={`Dispute ${drawerDispute.orderNumber}`}
-            className={`fixed inset-y-0 right-0 z-[70] w-full max-w-md bg-white dark:bg-slate-900 shadow-2xl flex flex-col transition-transform duration-[550ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${drawerVisible ? 'translate-x-0' : 'translate-x-full'}`}
+            className={`fixed inset-y-0 right-0 z-[70] w-[90vw] max-w-md bg-white dark:bg-slate-900 shadow-2xl flex flex-col transition-transform duration-[550ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${drawerVisible ? 'translate-x-0' : 'translate-x-full'}`}
           >
             <div className="flex items-start justify-between gap-3 p-4 sm:p-5 border-b border-slate-200 dark:border-slate-800">
               <div className="min-w-0">
