@@ -1,4 +1,5 @@
 // GROUP5-SHOPKEEPER-FIX 2026-11-29
+// ADMIN-ORDERS-FILTER-DROPDOWN 2026-11-29
 "use client";
 
 import React, { useState, useEffect, useRef } from 'react';
@@ -9,6 +10,7 @@ import { Order, OrderStatus } from '@/lib/types';
 import { api } from '@/lib/api';
 import { useAuth } from '@/context/AuthProvider';
 import { Loader } from '@/components/ui/loader';
+import { Dropdown } from '@/components/ui/dropdown';
 import { ORDER_EVENT_TYPES, PAYMENT_EVENT_TYPES, useLiveRefreshKey } from '@/hooks/useRealtime';
 import { capitalize } from '@/lib/utils';
 import { Search } from 'lucide-react';
@@ -174,33 +176,44 @@ export default function ShopkeeperOrdersPage() {
         subtitle="Shopkeeper Portal"
       />
 
-      {/* GROUP5 — Admin Orders-style toolbar: search + status pills ABOVE
-          the fixed-height internal-scroll card (OrderTable). */}
-      <div className="relative">
-        <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-        <input
-          type="text"
-          placeholder="Search order #, buyer, supplier or product..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="pl-9 pr-4 py-2 w-full rounded-xl border border-slate-200 bg-white text-xs dark:bg-slate-900 dark:border-slate-800 dark:text-white focus:outline-none focus:border-asan-accent transition"
-        />
-      </div>
-
-      <div className="flex items-center gap-2 overflow-x-auto pb-2">
-        {(['All', 'pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled'] as const).map((tab) => (
-          <button
-            key={tab}
-            onClick={() => setActiveTab(tab)}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition ${
-              activeTab === tab
-                ? 'bg-asan-dark text-white shadow-md'
-                : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50'
-            }`}
-          >
-            {tab === 'All' ? 'All' : capitalize(tab)}
-          </button>
-        ))}
+      {/* GROUP5 — Admin Orders-style toolbar: search + Filter dropdown
+          ABOVE the fixed-height internal-scroll card (OrderTable). One
+          flex row, flex-nowrap: the dropdown stays right of the search
+          on mobile too. */}
+      <div className="flex flex-nowrap items-center gap-3">
+        <div className="relative flex-1 min-w-0">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            placeholder="Search order #, buyer, supplier or product..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="pl-9 pr-4 py-2 w-full rounded-xl border border-slate-200 bg-white text-xs dark:bg-slate-900 dark:border-slate-800 dark:text-white focus:outline-none focus:border-asan-accent transition"
+          />
+        </div>
+        {/* Filter dropdown — the 7 status pills used to sit in an open row
+            below the search (cut off on mobile). Same options and behaviour:
+            single-select, exactly what the pill onClick did (setActiveTab —
+            no setPage(1); the fetch effect resets the page on a fresh load).
+            search={false} per the Users filter precedent; prefix="Filter"
+            so the button reads "Filter: All". panelClassName="right-0":
+            the shared Dropdown's panel is left-0 below sm, so under a
+            right-edge button it would slide off the right edge on mobile
+            — with no width + left:0 + right:0 it stretches to the
+            button's width instead (shrink-fits right-aligned on sm+).
+            listMaxH 260 shows all 7 options without an inner scrollbar. */}
+        <div className="shrink-0">
+          <Dropdown
+            options={(['All', 'pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled'] as const).map((t) => ({ value: t, label: t === 'All' ? 'All' : capitalize(t) }))}
+            value={activeTab}
+            onChange={(v) => setActiveTab(v as 'All' | OrderStatus)}
+            prefix="Filter"
+            search={false}
+            panelClassName="right-0"
+            listMaxH={260}
+            ariaLabel="Filter by status"
+          />
+        </div>
       </div>
 
       {authLoading && (

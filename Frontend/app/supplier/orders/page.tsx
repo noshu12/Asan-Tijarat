@@ -8,9 +8,12 @@ import { OrderTable } from '@/components/OrderTable';
 import { PortalHeader } from '@/components/PortalHeader';
 import { Loader } from '@/components/ui/loader';
 import { Button } from '@/components/ui/button';
+import { Dropdown } from '@/components/ui/dropdown';
 import { Truck, CheckCircle, Navigation } from 'lucide-react';
 import { capitalize, formatDate, orderGoogleMapsUrl } from '@/lib/utils';
 import { ORDER_EVENT_TYPES, PAYMENT_EVENT_TYPES, useLiveRefreshKey } from '@/hooks/useRealtime';
+
+// ADMIN-ORDERS-FILTER-DROPDOWN 2026-11-29
 
 export default function SupplierOrdersPage() {
   const [activeTab, setActiveTab] = useState<'All' | OrderStatus>('All');
@@ -147,20 +150,32 @@ export default function SupplierOrdersPage() {
       {/* Bell fix — heading block replaced by the header (same title). */}
       <PortalHeader title="Received Orders" subtitle="Supplier Portal" />
 
-      <div className="flex items-center gap-2 overflow-x-auto pb-2">
-        {(['All', 'pending', 'confirmed', 'processing', 'shipped', 'delivered'] as const).map((tab) => (
-          <button
-            key={tab}
-            onClick={() => setActiveTab(tab)}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition ${
-              activeTab === tab
-                ? 'bg-asan-dark text-white shadow-md'
-                : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50'
-            }`}
-          >
-            {tab === 'All' ? 'All' : capitalize(tab)}
-          </button>
-        ))}
+      {/* Filter dropdown — the 6 status pills used to sit in an open row
+          (cut off on mobile). Same options and behaviour: single-select,
+          exactly what the pill onClick did (setActiveTab — no setPage(1);
+          cancelled orders never reach this list). No search box on this
+          page (only the shared PortalHeader search — untouched); the
+          dropdown sits right-aligned in its own toolbar row. search={false}
+          per the Users filter precedent; prefix="Filter" so the button
+          reads "Filter: All". panelClassName="right-0": the shared
+          Dropdown's panel is left-0 below sm, so under a right-edge
+          button it would slide off the right edge on mobile — with no
+          width + left:0 + right:0 it stretches to the button's width
+          instead (shrink-fits right-aligned on sm+). listMaxH 260 shows
+          all 6 options without an inner scrollbar. */}
+      <div className="flex items-center justify-end gap-3">
+        <div className="shrink-0">
+          <Dropdown
+            options={(['All', 'pending', 'confirmed', 'processing', 'shipped', 'delivered'] as const).map((t) => ({ value: t, label: t === 'All' ? 'All' : capitalize(t) }))}
+            value={activeTab}
+            onChange={(v) => setActiveTab(v as 'All' | OrderStatus)}
+            prefix="Filter"
+            search={false}
+            panelClassName="right-0"
+            listMaxH={260}
+            ariaLabel="Filter by status"
+          />
+        </div>
       </div>
 
       {loading && user && (

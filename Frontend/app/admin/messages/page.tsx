@@ -12,6 +12,7 @@ import { formatDate } from '@/lib/utils';
 import { useLiveRefreshKey } from '@/hooks/useRealtime';
 
 // GROUP3-ADMIN-FIX 2026-11-28
+// ADMIN-MOBILE-SCROLL 2026-11-29
 
 export default function AdminMessagesPage() {
   const { user, loading: authLoading } = useAuth();
@@ -197,8 +198,8 @@ export default function AdminMessagesPage() {
           </p>
         </div>
       ) : (
-        <div className="max-h-[384px] overflow-y-auto overflow-x-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
-          <table className="table-fixed w-full text-left text-sm">
+        <div className="max-h-[384px] overflow-y-auto overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
+          <table className="table-fixed min-w-[920px] w-full text-left text-sm">
             <colgroup>
               <col style={{ width: '20%' }} />
               <col style={{ width: '17%' }} />
