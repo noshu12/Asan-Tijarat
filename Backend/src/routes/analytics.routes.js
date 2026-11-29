@@ -19,6 +19,12 @@ router.get('/shopkeeper', analytics.getShopkeeperAnalytics);
 // dashboard/analytics charts (range 7/14/30). Same guards as the
 // other routes here: protect() above + the controller's shopkeeper
 // role check, so only the signed-in shopkeeper's own orders are read.
+// GROUP6-SUPPLIER-FIX 2026-11-29 — daily revenue for the supplier
+// dashboard/analytics charts (range 7/14/30, default 14). Same guards
+// as the other routes here: protect() above + the controller's
+// supplier role check, so only the signed-in supplier's own orders
+// are read.
+router.get('/supplier/revenue', analytics.getSupplierRevenue);
 router.get('/shopkeeper/spending', analytics.getShopkeeperSpending);
 
 module.exports = router;

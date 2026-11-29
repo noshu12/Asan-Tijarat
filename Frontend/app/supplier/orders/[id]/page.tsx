@@ -1,34 +1,26 @@
+// GROUP6-SUPPLIER-FIX 2026-11-29
 "use client";
 
-import React from 'react';
-import { useParams } from 'next/navigation';
-import { PortalHeader } from '@/components/PortalHeader';
-import { OrderDetail } from '@/components/OrderDetail';
-import { useAuth } from '@/context/AuthProvider';
+import React, { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { Loader } from '@/components/ui/loader';
 
-/** Batch 05 — one order, with payment, delivery proof, chat, dispute + rating. */
+/**
+ * There is no supplier order detail page anymore: opening an order
+ * shows the supplier slide-over on Received Orders instead. This route
+ * only redirects there (mirrors the shopkeeper [id] route from Group 5).
+ * OrderDetail.tsx itself is untouched.
+ */
 export default function SupplierOrderDetailPage() {
-  const params = useParams();
-  const { loading: authLoading } = useAuth();
-  const orderId = typeof params.id === 'string' ? params.id : '';
+  const router = useRouter();
 
-  if (authLoading) {
-    return (
-      <div className="flex items-center justify-center py-20">
-        <Loader />
-      </div>
-    );
-  }
-
-  if (!orderId) {
-    return <p className="text-sm text-slate-500">Order not found.</p>;
-  }
+  useEffect(() => {
+    router.replace('/supplier/orders');
+  }, [router]);
 
   return (
-    <div className="space-y-6">
-      <PortalHeader title="Order Details" subtitle="Supplier Portal" />
-      <OrderDetail orderId={orderId} role="supplier" />
+    <div className="flex items-center justify-center py-20">
+      <Loader />
     </div>
   );
 }
