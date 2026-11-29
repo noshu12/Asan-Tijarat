@@ -1,4 +1,5 @@
 "use client";
+// GROUP6-SUPPLIER-FIX 2026-11-29
 
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
@@ -154,41 +155,41 @@ export default function SupplierAddProductPage() {
   const packNoun = measure === 'dozen' ? 'dozen' : packType || 'pack';
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center gap-4">
-        <Link href="/supplier/my-products" className="inline-flex items-center gap-2 text-sm font-medium text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200">
+    <div className="space-y-4">
+      <div className="flex items-center gap-3">
+        <Link href="/supplier/my-products" className="inline-flex items-center gap-2 text-xs font-medium text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200">
           <ArrowLeft className="w-4 h-4" /> Back to list
         </Link>
       </div>
       {/* Bell fix — heading block replaced by the header (same title). */}
-      <PortalHeader title="Add New Product" subtitle="Supplier Portal" />
+      <PortalHeader title="Add New Product" subtitle="Supplier Portal" hideSearch />
       {!authLoading && allowedCategories.length === 0 && (
-        <div className="rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 px-4 py-3 text-sm text-amber-800 dark:text-amber-200 max-w-2xl">
+        <div className="rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 px-3 py-2.5 text-xs text-amber-800 dark:text-amber-200 max-w-2xl">
           You haven&apos;t selected your product categories yet.{' '}
           <Link href="/supplier/settings" className="font-semibold underline">Choose them in Settings</Link>{' '}
           before publishing a product — you can only list in your own categories.
         </div>
       )}
-      <form onSubmit={handleSubmit} className="space-y-6 max-w-2xl">
+      <form onSubmit={handleSubmit} className="space-y-4 max-w-2xl">
         <Input label="Product Name" value={name} onChange={e => setName(e.target.value)} placeholder="Premium Basmati Rice" />
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <label className="block"><span className="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">Category</span>
             <select
               value={category}
               onChange={e => setCategory(e.target.value)}
               disabled={authLoading || allowedCategories.length === 0}
-              className="w-full h-11 px-4 mt-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm dark:text-white focus:border-violet-500 focus:outline-none focus:ring-2 focus:ring-violet-500/20 disabled:opacity-60"
+              className="w-full h-10 px-3 mt-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm dark:text-white focus:border-violet-500 focus:outline-none focus:ring-2 focus:ring-violet-500/20 disabled:opacity-60"
             >
               <option value="" disabled>{authLoading ? 'Loading…' : 'Select category'}</option>
               {allowedCategories.map((c) => <option key={c} value={c}>{c}</option>)}
             </select>
           </label>
           <Input label={`Price per ${packNoun} (PKR)`} type="number" min={1} step={0.01} inputMode="decimal" value={price} onChange={e => setPrice(e.target.value)} placeholder="450" />
-          <label className="block"><span className="text-sm font-semibold text-slate-700 dark:text-slate-300">MOQ (minimum {pluralPack(packNoun)})</span>
-            <input type="number" min={1} step={1} inputMode="numeric" value={moq} onChange={e => setMoq(e.target.value)} className="w-full h-11 px-4 mt-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm dark:text-white placeholder:text-slate-400 focus:border-violet-500 focus:outline-none focus:ring-2 focus:ring-violet-500/20" placeholder="10" />
+          <label className="block"><span className="text-xs font-semibold text-slate-700 dark:text-slate-300">MOQ (minimum {pluralPack(packNoun)})</span>
+            <input type="number" min={1} step={1} inputMode="numeric" value={moq} onChange={e => setMoq(e.target.value)} className="w-full h-10 px-3 mt-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm dark:text-white placeholder:text-slate-400 focus:border-violet-500 focus:outline-none focus:ring-2 focus:ring-violet-500/20" placeholder="10" />
           </label>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <label className="block"><span className="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">Unit</span>
             <select
               value={measure}
@@ -199,7 +200,7 @@ export default function SupplierAddProductPage() {
                 if (next === 'dozen') setPackType('dozen');
                 else if (packType === 'dozen') setPackType('');
               }}
-              className="w-full h-11 px-4 mt-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm dark:text-white focus:border-violet-500 focus:outline-none focus:ring-2 focus:ring-violet-500/20"
+              className="w-full h-10 px-3 mt-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm dark:text-white focus:border-violet-500 focus:outline-none focus:ring-2 focus:ring-violet-500/20"
             >
               {MEASURES.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
             </select>
@@ -209,7 +210,7 @@ export default function SupplierAddProductPage() {
               value={packType}
               onChange={e => setPackType(e.target.value)}
               disabled={measure === 'dozen'}
-              className="w-full h-11 px-4 mt-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm dark:text-white focus:border-violet-500 focus:outline-none focus:ring-2 focus:ring-violet-500/20 disabled:opacity-60"
+              className="w-full h-10 px-3 mt-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm dark:text-white focus:border-violet-500 focus:outline-none focus:ring-2 focus:ring-violet-500/20 disabled:opacity-60"
             >
               <option value="" disabled>Select pack type</option>
               {measure === 'dozen'
@@ -228,7 +229,7 @@ export default function SupplierAddProductPage() {
           <Input label={`Stock (available ${pluralPack(packNoun)})`} type="number" min={0} step={1} inputMode="numeric" value={stock} onChange={e => setStock(e.target.value)} placeholder="500" />
         </div>
         <label className="block"><span className="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">Product Description</span>
-          <textarea value={description} onChange={e => setDescription(e.target.value)} rows={5} placeholder="Describe quality, origin, packaging..." className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm dark:text-white placeholder:text-slate-400 focus:border-violet-500 focus:outline-none focus:ring-2 focus:ring-violet-500/20 resize-none" />
+          <textarea value={description} onChange={e => setDescription(e.target.value)} rows={4} placeholder="Describe quality, origin, packaging..." className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm dark:text-white placeholder:text-slate-400 focus:border-violet-500 focus:outline-none focus:ring-2 focus:ring-violet-500/20 resize-none" />
         </label>
         <div className="space-y-2">
           <ProductImageUpload
@@ -237,9 +238,9 @@ export default function SupplierAddProductPage() {
             error={imageError}
           />
         </div>
-        {formError && <div className="rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 px-4 py-3 text-sm text-red-700 dark:text-red-300">{formError}</div>}
-        <div className="flex justify-end gap-4 pt-4 border-t border-slate-200 dark:border-slate-800">
-          <Link href="/supplier/my-products" className="text-sm font-medium text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200">Cancel</Link>
+        {formError && <div className="rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 px-3 py-2.5 text-xs text-red-700 dark:text-red-300">{formError}</div>}
+        <div className="flex justify-end gap-3 pt-3 border-t border-slate-200 dark:border-slate-800">
+          <Link href="/supplier/my-products" className="text-xs font-medium text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200">Cancel</Link>
           <Button type="submit" isLoading={isSubmitting}><Sparkles className="w-4 h-4 mr-2" />Publish Product</Button>
         </div>
       </form>

@@ -54,6 +54,11 @@ export function Sidebar({ onNavigate, className }: { onNavigate?: () => void; cl
     { name: 'Analytics', href: '/supplier/analytics', icon: BarChart3 },
     { name: 'Profile', href: '/supplier/profile', icon: User },
     { name: 'Settings', href: '/supplier/settings', icon: Settings },
+    // GROUP6-SUPPLIER-FIX 2026-11-29 — Account Management sits after
+    // Settings (the last entry), supplier role only (admin / shopkeeper
+    // / sub-admin navs untouched). Icon reuses the already-imported
+    // CreditCard (same as the shopkeeper Payment Methods entry).
+    { name: 'Account Management', href: '/supplier/account-management', icon: CreditCard },
   ];
 
   const adminNav = [

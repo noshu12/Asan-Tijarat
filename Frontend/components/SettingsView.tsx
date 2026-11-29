@@ -1,6 +1,7 @@
 "use client";
 
 // GROUP5-SHOPKEEPER-FIX 2026-11-29 — Compact sections; Notification Preferences now toggle switch buttons.
+// GROUP6-SUPPLIER-FIX 2026-11-29 — Supplier-only: header search removed (hideSearch) + tighter section spacing (role-scoped); shopkeeper rendering unchanged.
 
 import React, { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -537,15 +538,24 @@ export function SettingsView({ role }: SettingsViewProps) {
   const avatarDisplayName = businessName || name;
   const avatarInitial = avatarDisplayName ? avatarDisplayName.charAt(0).toUpperCase() : '?';
 
+  // Group 6 — supplier-only tightening. Every ternary below leaves the
+  // shopkeeper rendering byte-identical to the Group 5 version.
+  const sectionPad = isSupplier ? 'p-4' : 'p-5';
+  const sectionGap = isSupplier ? 'space-y-4' : 'space-y-6';
+  const pageGap = isSupplier ? 'space-y-3' : 'space-y-4';
+
   return (
-    <div className="space-y-4 max-w-4xl">
+    <div className={`${pageGap} max-w-4xl`}>
       <PortalHeader
         title="Account Settings"
         subtitle={`${isSupplier ? 'Supplier' : 'Shopkeeper'} Portal`}
+        // Group 6 Rev. 1 point 5: header search removed on supplier
+        // pages (bell stays). Shopkeeper keeps the search.
+        hideSearch={isSupplier}
       />
 
       {/* Profile details — persisted via PATCH /api/auth/me */}
-      <div className="p-5 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm space-y-6">
+      <div className={`${sectionPad} rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm ${sectionGap}`}>
         <div>
           <h3 className="text-base font-bold text-slate-900 dark:text-white">
             {isSupplier ? 'Enterprise Information' : 'Personal Information'}
@@ -560,7 +570,7 @@ export function SettingsView({ role }: SettingsViewProps) {
         {/* Profile picture — shown on Business Profile via profile.avatar.
             Choosing a photo only changes the preview here; it is saved
             together with the rest of the profile on Save. */}
-        <div className="flex flex-col sm:flex-row sm:items-center gap-5 pb-6 border-b border-slate-200 dark:border-slate-800">
+        <div className={`flex flex-col sm:flex-row sm:items-center ${isSupplier ? 'gap-4 pb-4' : 'gap-5 pb-6'} border-b border-slate-200 dark:border-slate-800`}>
           {avatar ? (
             /* eslint-disable-next-line @next/next/no-img-element */
             <img
@@ -736,7 +746,7 @@ export function SettingsView({ role }: SettingsViewProps) {
       </div>
 
       {/* Security — verified server-side against the stored hash */}
-      <div className="p-5 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm space-y-6">
+      <div className={`${sectionPad} rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm ${sectionGap}`}>
         <div>
           <h3 className="text-base font-bold text-slate-900 dark:text-white">Security &amp; Password</h3>
           <p className="text-xs text-slate-500 mt-0.5">Ensure your account uses a strong password</p>
@@ -792,7 +802,7 @@ export function SettingsView({ role }: SettingsViewProps) {
       <TwoFactorSettings role={role} />
 
       {/* Notification channels — stored per account */}
-      <div className="p-5 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm space-y-6">
+      <div className={`${sectionPad} rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm ${sectionGap}`}>
         <div>
           <h3 className="text-base font-bold text-slate-900 dark:text-white">Notification Preferences</h3>
           <p className="text-xs text-slate-500 mt-0.5">Control your notification preferences</p>

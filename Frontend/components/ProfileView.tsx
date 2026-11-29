@@ -1,6 +1,7 @@
 "use client";
 
 // GROUP5-SHOPKEEPER-FIX 2026-11-29 — "Edit in Settings" removed; profile info/stat boxes no longer cut off or overlapped.
+// GROUP6-SUPPLIER-FIX 2026-11-29 — Supplier-only compacting (role-scoped): tighter identity/info/stat boxes, 6-col product grid; shopkeeper rendering unchanged.
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -138,6 +139,14 @@ export function ProfileView({ role }: ProfileViewProps) {
   // on the written location when no coordinates were captured.
   const locationMapsUrl = googleMapsUrl(profile);
   const isSupplier = role === 'supplier';
+  // Group 6 — supplier-only compacting. Every ternary below leaves the
+  // shopkeeper rendering byte-identical to the Group 5 version.
+  const pad = isSupplier ? 'p-4 sm:p-5' : 'p-6 sm:p-8';
+  const boxPad = isSupplier ? 'p-3' : 'p-4';
+  const gridGap = isSupplier ? 'gap-3' : 'gap-4';
+  const sectionGap = isSupplier ? 'space-y-4' : 'space-y-8';
+  const titleSize = isSupplier ? 'text-xl' : 'text-2xl';
+  const avatarSize = isSupplier ? 'w-16 h-16' : 'w-20 h-20';
 
   const settledOrders = orders.filter((o) => o.status !== 'cancelled');
   const totalSpent = settledOrders.reduce((sum, o) => sum + (o.totalAmount || 0), 0);
@@ -145,7 +154,7 @@ export function ProfileView({ role }: ProfileViewProps) {
   const activeListings = products.filter((p) => p.status === 'Active').length;
 
   return (
-    <div className="space-y-8 max-w-5xl">
+    <div className={`${sectionGap} max-w-5xl`}>
       {/* The profile pages render PortalHeader themselves (same as the other
           portal pages), so this component renders no title block. There is
           no edit button here: editing happens via Settings in the sidebar,
@@ -157,25 +166,25 @@ export function ProfileView({ role }: ProfileViewProps) {
         </div>
       )}
       {/* Identity card */}
-      <div className="p-6 sm:p-8 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5 min-w-0">
+      <div className={`${pad} rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm`}>
+        <div className={`flex flex-col sm:flex-row sm:items-center justify-between ${isSupplier ? 'gap-4' : 'gap-6'}`}>
+          <div className={`flex flex-col sm:flex-row items-start sm:items-center ${isSupplier ? 'gap-4' : 'gap-5'} min-w-0`}>
             {profile.avatar ? (
               /* eslint-disable-next-line @next/next/no-img-element */
               <img
                 src={profile.avatar}
                 alt={businessName}
-                className="w-20 h-20 rounded-2xl object-cover border-2 border-asan-accent shrink-0"
+                className={`${avatarSize} rounded-2xl object-cover border-2 border-asan-accent shrink-0`}
               />
             ) : (
-              <div className="w-20 h-20 rounded-2xl bg-asan-accent-light text-asan-accent flex items-center justify-center text-2xl font-extrabold border-2 border-asan-accent shrink-0">
+              <div className={`${avatarSize} rounded-2xl bg-asan-accent-light text-asan-accent flex items-center justify-center text-2xl font-extrabold border-2 border-asan-accent shrink-0`}>
                 {businessName.charAt(0).toUpperCase()}
               </div>
             )}
 
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-2xl font-bold text-slate-900 dark:text-white truncate">
+                <h2 className={`${titleSize} font-bold text-slate-900 dark:text-white truncate`}>
                   {businessName}
                 </h2>
                 {profile.verified ? (
@@ -238,8 +247,8 @@ export function ProfileView({ role }: ProfileViewProps) {
             </div>
           </div>
 
-          <div className="p-4 rounded-2xl bg-asan-accent-light dark:bg-asan-dark/50 border border-asan-border dark:border-asan-mid text-center sm:text-right shrink-0">
-            <p className="text-lg font-extrabold text-asan-dark dark:text-asan-accent-light capitalize">
+          <div className={`${isSupplier ? 'p-3' : 'p-4'} rounded-2xl bg-asan-accent-light dark:bg-asan-dark/50 border border-asan-border dark:border-asan-mid text-center sm:text-right shrink-0`}>
+            <p className={`${isSupplier ? 'text-base' : 'text-lg'} font-extrabold text-asan-dark dark:text-asan-accent-light capitalize`}>
               {ROLE_LABEL[role]}
             </p>
             <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -258,16 +267,18 @@ export function ProfileView({ role }: ProfileViewProps) {
       </div>
 
       {/* Contact & account details */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex items-center gap-3 min-w-0">
+      <div className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 ${gridGap}`}>
+        <div className={`${boxPad} rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex items-center gap-3 min-w-0`}>
           <Mail className="w-5 h-5 text-asan-accent shrink-0" />
           <div className="min-w-0">
             <p className="text-xs font-bold text-slate-900 dark:text-white">Email</p>
+            {/* Group 5 fix kept: break-all so a long email never splits
+                mid-word ("alamnoushad081@gmai l.com"). */}
             <p className="text-xs text-slate-400 break-all">{profile.email || '—'}</p>
           </div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex items-center gap-3 min-w-0">
+        <div className={`${boxPad} rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex items-center gap-3 min-w-0`}>
           <Phone className="w-5 h-5 text-asan-accent shrink-0" />
           <div className="min-w-0">
             <p className="text-xs font-bold text-slate-900 dark:text-white">Phone</p>
@@ -275,7 +286,7 @@ export function ProfileView({ role }: ProfileViewProps) {
           </div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex items-center gap-3 min-w-0">
+        <div className={`${boxPad} rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex items-center gap-3 min-w-0`}>
           <Building2 className="w-5 h-5 text-asan-accent shrink-0" />
           <div className="min-w-0">
             <p className="text-xs font-bold text-slate-900 dark:text-white">Account Type</p>
@@ -283,7 +294,7 @@ export function ProfileView({ role }: ProfileViewProps) {
           </div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex items-center gap-3 min-w-0">
+        <div className={`${boxPad} rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex items-center gap-3 min-w-0`}>
           <ShieldCheck className="w-5 h-5 text-asan-accent shrink-0" />
           <div className="min-w-0">
             <p className="text-xs font-bold text-slate-900 dark:text-white">
@@ -296,7 +307,7 @@ export function ProfileView({ role }: ProfileViewProps) {
         </div>
       </div>
       {/* Trade summary — derived from the same rows the portal tables render */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 ${gridGap}`}>
         {isSupplier ? (
           <>
             <StatsCard title="Total Revenue" value={formatPKR(totalSpent)} icon={CreditCard} valueClassName="text-xl sm:text-xl" />
@@ -320,9 +331,9 @@ export function ProfileView({ role }: ProfileViewProps) {
       </div>
 
       {isSupplier && (
-        <div className="space-y-4">
+        <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-lg font-bold text-slate-900 dark:text-white">
+            <h3 className="text-base font-bold text-slate-900 dark:text-white">
               Active Wholesale Products from this Supplier
             </h3>
             <Link
@@ -347,8 +358,13 @@ export function ProfileView({ role }: ProfileViewProps) {
             </div>
           )}
 
+          {/* Group 6 Rev. 1 point 8 (Ustad: "product card") — 6 product
+              cards per row on desktop, 3 on tablet, 2 on phone. This
+              grid only renders for suppliers, so the shopkeeper profile
+              is untouched. ProductCard itself is shared (marketplace)
+              and unchanged; the density comes from the grid. */}
           {products.length > 0 && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
               {products.map((p) => (
                 <ProductCard key={p.id} product={p} />
               ))}

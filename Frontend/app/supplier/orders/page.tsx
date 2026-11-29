@@ -1,3 +1,4 @@
+// GROUP6-SUPPLIER-FIX 2026-11-29
 "use client";
 
 import React, { useState, useEffect, useRef } from 'react';
@@ -5,11 +6,12 @@ import { api } from '@/lib/api';
 import { useAuth } from '@/context/AuthProvider';
 import { Order, OrderStatus } from '@/lib/types';
 import { OrderTable } from '@/components/OrderTable';
+import { SupplierOrderSlideOver } from '@/components/SupplierOrderSlideOver';
 import { PortalHeader } from '@/components/PortalHeader';
 import { Loader } from '@/components/ui/loader';
 import { Button } from '@/components/ui/button';
 import { Dropdown } from '@/components/ui/dropdown';
-import { Truck, CheckCircle, Navigation } from 'lucide-react';
+import { Truck, CheckCircle, Navigation, Search } from 'lucide-react';
 import { capitalize, formatDate, orderGoogleMapsUrl } from '@/lib/utils';
 import { ORDER_EVENT_TYPES, PAYMENT_EVENT_TYPES, useLiveRefreshKey } from '@/hooks/useRealtime';
 
@@ -30,6 +32,11 @@ export default function SupplierOrdersPage() {
   // Batch 13 — live list: a matching event (or a reconnect sync) bumps
   // refreshKey; the fetch effect below refetches silently on a bump, so
   // the table, scroll and active tab never reset.
+  // GROUP6 — search + slide-over. Search filters the orders already
+  // loaded on this page (client-side, like the status pills); row click /
+  // Eye opens the supplier slide-over instead of a detail page.
+  const [search, setSearch] = useState('');
+  const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   const prevRefreshKeyRef = useRef(refreshKey);
   // Remaining-fixes — mirror of `page` for the fetch effect: a live bump
   // must re-fetch every chunk already loaded via "Load more" (pages 1..page).
@@ -143,27 +150,48 @@ export default function SupplierOrdersPage() {
       .finally(() => setLoadingMore(false));
   };
 
-  const filteredOrders = activeTab === 'All' ? orders : orders.filter((o) => o.status === activeTab);
+  const filteredOrders = orders.filter((order) => {
+    if (activeTab !== 'All' && order.status !== activeTab) return false;
+    const q = search.trim().toLowerCase();
+    if (!q) return true;
+    const hay = `${order.orderNumber} ${order.buyerName} ${order.supplierName} ${order.items.map((i) => i.productName).join(' ')}`.toLowerCase();
+    return hay.includes(q);
+  });
 
   return (
-    <div className="space-y-6">
-      {/* Bell fix — heading block replaced by the header (same title). */}
-      <PortalHeader title="Received Orders" subtitle="Supplier Portal" />
+    <div className="space-y-4">
+      {/* Bell fix — heading block replaced by the header (same title).
+          GROUP6 — hideSearch: the header search next to the bell is
+          removed; this page keeps its OWN toolbar search below, so there
+          is exactly ONE search bar on the page. */}
+      <PortalHeader title="Received Orders" subtitle="Supplier Portal" hideSearch />
 
-      {/* Filter dropdown — the 6 status pills used to sit in an open row
-          (cut off on mobile). Same options and behaviour: single-select,
-          exactly what the pill onClick did (setActiveTab — no setPage(1);
-          cancelled orders never reach this list). No search box on this
-          page (only the shared PortalHeader search — untouched); the
-          dropdown sits right-aligned in its own toolbar row. search={false}
-          per the Users filter precedent; prefix="Filter" so the button
-          reads "Filter: All". panelClassName="right-0": the shared
-          Dropdown's panel is left-0 below sm, so under a right-edge
-          button it would slide off the right edge on mobile — with no
-          width + left:0 + right:0 it stretches to the button's width
-          instead (shrink-fits right-aligned on sm+). listMaxH 260 shows
-          all 6 options without an inner scrollbar. */}
-      <div className="flex items-center justify-end gap-3">
+      {/* GROUP6 — Admin Orders-style toolbar: the page's own search +
+          Filter dropdown ABOVE the fixed-height internal-scroll card
+          (OrderTable). One flex row, flex-nowrap: the dropdown stays
+          right of the search on mobile too. */}
+      <div className="flex flex-nowrap items-center gap-3">
+        <div className="relative flex-1 min-w-0">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            placeholder="Search order #, buyer, supplier or product..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="pl-9 pr-4 py-2 w-full rounded-xl border border-slate-200 bg-white text-xs dark:bg-slate-900 dark:border-slate-800 dark:text-white focus:outline-none focus:border-asan-accent transition"
+          />
+        </div>
+        {/* Filter dropdown — the 6 status pills used to sit in an open row
+            (cut off on mobile). Same options and behaviour: single-select,
+            exactly what the pill onClick did (setActiveTab — no setPage(1);
+            cancelled orders never reach this list). search={false}
+            per the Users filter precedent; prefix="Filter" so the button
+            reads "Filter: All". panelClassName="right-0": the shared
+            Dropdown's panel is left-0 below sm, so under a right-edge
+            button it would slide off the right edge on mobile — with no
+            width + left:0 + right:0 it stretches to the button's width
+            instead (shrink-fits right-aligned on sm+). listMaxH 260 shows
+            all 6 options without an inner scrollbar. */}
         <div className="shrink-0">
           <Dropdown
             options={(['All', 'pending', 'confirmed', 'processing', 'shipped', 'delivered'] as const).map((t) => ({ value: t, label: t === 'All' ? 'All' : capitalize(t) }))}
@@ -206,12 +234,27 @@ export default function SupplierOrdersPage() {
         </div>
       )}
 
-      {filteredOrders.length > 0 && <OrderTable orders={filteredOrders} detailsHref={(o) => `/supplier/orders/${o.id}`} />}
+      {/* GROUP6 — row click / Eye opens the supplier slide-over, not a
+          detail page: onSelect is passed and detailsHref is NOT, so no
+          ExternalLink arrow renders here (OrderTable only shows the
+          arrow when detailsHref is passed). */}
+      {filteredOrders.length > 0 && (
+        <OrderTable
+          orders={filteredOrders}
+          onSelect={(o) => setSelectedOrderId(o.id)}
+          footer={`Showing ${filteredOrders.length} of ${orders.length} order${orders.length === 1 ? '' : 's'}`}
+        />
+      )}
 
-      {/* Quick status actions for supplier — only when something is actionable */}
+      {/* Quick status actions for supplier — only when something is actionable.
+          GROUP6 — inside a BOX (card like the orders table box above):
+          confirming from a quick action calls the same status-update api
+          call as before, which refetches pages 1..page, so the upper
+          orders box shows the new status and this row updates to the next
+          action (or leaves the box once the order is delivered). */}
       {filteredOrders.some((o) => o.status !== 'delivered' && o.status !== 'cancelled') && (
-        <div className="space-y-3">
-          <h3 className="text-sm font-bold text-slate-700 dark:text-slate-300">
+        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm p-4 space-y-3">
+          <h3 className="text-sm font-bold text-slate-900 dark:text-white">
             Quick Status Actions
           </h3>
           {filteredOrders
@@ -272,6 +315,17 @@ export default function SupplierOrdersPage() {
           </Button>
         </div>
       )}
+
+      {/* GROUP6 — row click / Eye opens the slide-over. Rendered
+          unconditionally (orderId null = closed) so the slide-over's
+          reopen pattern is exercised: it stays mounted and only the
+          orderId swaps. onOrderChanged bumps the live refreshKey so the
+          upper orders box refetches after any change made inside. */}
+      <SupplierOrderSlideOver
+        orderId={selectedOrderId}
+        onClose={() => setSelectedOrderId(null)}
+        onOrderChanged={() => setRefreshKey((k) => k + 1)}
+      />
     </div>
   );
 }

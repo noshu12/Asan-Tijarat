@@ -436,6 +436,23 @@ export interface ShopkeeperSpending {
   points: ShopkeeperSpendingPoint[];
 }
 
+/** Daily revenue for the supplier dashboard/analytics charts — one
+    point per day in the window, oldest first, zero-filled. prevTotal
+    is the previous equal-length period's revenue, for the
+    vs-previous-period pill. Mirrors the shopkeeper spending shape,
+    with `revenue` instead of `spent` (same key as
+    getSupplierAnalytics' dailyRevenue). */
+export interface SupplierRevenuePoint {
+  date: string; // YYYY-MM-DD
+  revenue: number;
+  orders: number;
+}
+export interface SupplierRevenue {
+  range: number;
+  prevTotal: number;
+  points: SupplierRevenuePoint[];
+}
+
 export const api = {
   /**
    * Sign-in step 1. Admins with 2FA enabled get `{ requires2FA: true, tempToken }`
@@ -826,6 +843,19 @@ export const api = {
     spending: (range: number) => {
       const valid = [7, 14, 30].includes(range) ? range : 7;
       return request<ShopkeeperSpending>(`/api/analytics/shopkeeper/spending?range=${valid}`);
+    },
+  },
+
+  supplier: {
+    // GROUP6-SUPPLIER-FIX 2026-11-29 — daily revenue for the supplier
+    // dashboard/analytics charts; range clamps to 7 / 14 / 30 (default
+    // 14, the old "Last 14 Days" view), modelled on
+    // api.shopkeeper.spending. Points are zero-filled, oldest first;
+    // prevTotal is the previous equal-length period's revenue, for
+    // the vs-previous change on the card.
+    revenue: (range: number) => {
+      const valid = [7, 14, 30].includes(range) ? range : 14;
+      return request<SupplierRevenue>(`/api/analytics/supplier/revenue?range=${valid}`);
     },
   },
 
