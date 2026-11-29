@@ -4,6 +4,10 @@ const admin = require('../controllers/admin.controller');
 // Batch 05 — dispute decisions + payment confirmation (admin side).
 const { listDisputesAdmin, decideDispute } = require('../controllers/dispute.controller');
 const { confirmPayment, releasePayment } = require('../controllers/payment.controller');
+// Read-only admin payment pages (list + detail over stored Order
+// payment fields + AuditLog trail). Main-admin-only, like the stats
+// route above.
+const { listAdminPayments, getAdminPaymentDetail } = require('../controllers/admin-payments.controller');
 
 // Every /api/admin/* route needs a signed-in session; each route then
 // declares which roles may use it.
@@ -31,6 +35,11 @@ router.use(protectAdmin);
 router.get('/stats', requireRole('admin'), admin.getStats);
 // GROUP3-ADMIN-FIX 2026-11-28 — main-admin-only: daily Trade Volume series.
 router.get('/trade-volume', requireRole('admin'), admin.getTradeVolume);
+
+// ADMIN-PAYMENT-PAGES 2026-11-29 — main-admin-only: payment overview
+// list + per-order detail (stored fields + AuditLog trail, read-only).
+router.get('/payments', requireRole('admin'), listAdminPayments);
+router.get('/payments/:id', requireRole('admin'), getAdminPaymentDetail);
 
 router.get('/users', requireRole('admin', 'subadmin'), admin.listUsers);
 router.get('/users/:id/identity', requireRole('admin', 'subadmin'), admin.getDecryptedIdentity);

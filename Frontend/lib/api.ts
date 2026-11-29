@@ -1,4 +1,4 @@
-import type { ChatMessage, DeviceLocation, Dispute, DisputeDecision, DisputeReason, KycDocuments, NotificationItem, Order, OrderStatus, PaymentChannel, PaymentMethod, Product, ProductImageUpload, Rating, SupplierRatingSummary, User, UserRole } from './types';
+import type { ChatMessage, DeviceLocation, Dispute, DisputeDecision, DisputeReason, KycDocuments, NotificationItem, Order, OrderStatus, PaymentChannel, PaymentMethod, PaymentStatus, Product, ProductImageUpload, Rating, SupplierRatingSummary, User, UserRole } from './types';
 
 /**
  * API client — every call mirrors an Express endpoint on the backend
@@ -393,6 +393,68 @@ export interface ContactMessage {
   status?: string;
   createdAt?: string;
   updatedAt?: string;
+}
+
+// ADMIN-PAYMENT-PAGES 2026-11-29
+/**
+ * Admin payments (GET /api/admin/payments + /:id) — the platform
+ * account's money trail: what came in, what is held in escrow, what
+ * was released to suppliers, and the 2% fee kept on each order.
+ * The fee and payout are always the STORED values from the backend —
+ * the frontend never computes 2% itself.
+ */
+export type AdminPaymentFilterStatus = 'held' | 'released' | 'pending' | 'cancelled';
+
+/** One row of GET /api/admin/payments (one order, one money trail). */
+export interface AdminPaymentRow {
+  id: string;
+  orderNumber: string;
+  buyerName: string;
+  supplierName: string;
+  productName: string;
+  itemCount: number;
+  totalAmount: number;
+  /** Stored 2% platform fee — displayed only, never computed here. */
+  platformFee: number;
+  /** Stored supplier payout (totalAmount − platformFee). */
+  payoutAmount: number;
+  amountHeld: number;
+  paymentStatus: PaymentStatus;
+  paymentMethod?: PaymentMethod | null;
+  paymentChannel?: PaymentChannel | null;
+  paymentReference?: string | null;
+  /** Order status (pending / confirmed / … / cancelled). */
+  status: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Summary block of GET /api/admin/payments. */
+export interface AdminPaymentSummary {
+  escrowTotal: number;
+  releasedTotal: number;
+  feesCollected: number;
+  moneyInTotal: number;
+  counts: { held: number; released: number; pending: number; cancelled: number; total: number };
+}
+
+export interface AdminPaymentsResponse {
+  summary: AdminPaymentSummary;
+  orders: AdminPaymentRow[];
+  page: number;
+  totalPages: number;
+  total: number;
+}
+
+/** GET /api/admin/payments/:id — the row plus the trail detail. */
+export interface AdminPaymentDetail extends AdminPaymentRow {
+  shopkeeperConfirmedAt?: string | null;
+  supplierConfirmedAt?: string | null;
+  refundAmount?: number | null;
+  prevPaymentStatus?: PaymentStatus | null;
+  /** Trail dates may be null (not stored) — render steps without a
+      date when null, never invent one. */
+  trail?: { paidAt?: string | null; releasedAt?: string | null };
 }
 
 /* ── API surface ──────────────────────────────────────────────────── */
@@ -952,6 +1014,27 @@ export const api = {
     /* ── Batch 05 — admin confirms a submitted payment (escrow / paid) ── */
     confirmPayment: (orderId: string) =>
       request<{ order: Order }>(`/api/admin/orders/${orderId}/confirm-payment`, { method: 'POST' }),
+
+    /**
+     * Admin payments — the platform account's money trail. listPayments
+     * powers the Payments page (summary cards + table) and the Platform
+     * Management history; paymentDetail powers the payment slide-over. `status` is one
+     * of held / released / pending / cancelled ('all' = no filter);
+     * `q` searches order number / shopkeeper / supplier names only.
+     */
+    listPayments: (query: { q?: string; status?: string; page?: number; limit?: number } = {}) => {
+      const params = new URLSearchParams();
+      if (query.q) params.set('q', query.q);
+      if (query.status && query.status !== 'all') params.set('status', query.status);
+      if (query.page !== undefined) params.set('page', String(Math.max(1, Math.floor(query.page))));
+      if (query.limit !== undefined) params.set('limit', String(Math.min(100, Math.max(1, Math.floor(query.limit)))));
+      const suffix = params.toString() ? `?${params.toString()}` : '';
+      return request<AdminPaymentsResponse>(`/api/admin/payments${suffix}`);
+    },
+
+    /** One order's full money trail for the payment slide-over. */
+    paymentDetail: (id: string) =>
+      request<{ order: AdminPaymentDetail }>(`/api/admin/payments/${encodeURIComponent(id)}`),
 
     /** Admin releases escrowed payment to the supplier — allowed only once
         BOTH sides confirmed delivery (shopkeeperConfirmedAt +

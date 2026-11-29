@@ -20,6 +20,8 @@ import {
   Mail,
   UserCog,
   Scale,
+  Wallet,
+  Landmark,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/context/AuthProvider';
@@ -66,6 +68,10 @@ export function Sidebar({ onNavigate, className }: { onNavigate?: () => void; cl
     { name: 'Users & KYC', href: '/admin/users', icon: Users },
     { name: 'Products', href: '/admin/products', icon: Boxes },
     { name: 'Orders', href: '/admin/orders', icon: Package },
+    // ADMIN-PAYMENT-PAGES 2026-11-29 — Payments + Platform Management,
+    // main-admin only (AdminGate blocks sub-admins; subadminNav untouched).
+    { name: 'Payments', href: '/admin/payments', icon: Wallet },
+    { name: 'Platform Management', href: '/admin/platform-management', icon: Landmark },
     // Batch 05 — dispute queue + decisions.
     { name: 'Disputes', href: '/admin/disputes', icon: Scale },
     { name: 'Security', href: '/admin/security', icon: ShieldCheck },
